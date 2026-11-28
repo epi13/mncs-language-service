@@ -1,0 +1,230 @@
+{
+  "schema_version": "mncs.language-service.resident-memory-experiment/1",
+  "compiler_revision": "442037f2eb2324090c6ff808d89bf76df2aa8f93",
+  "language_revision": "6a3f6907e4acd4a98afd4a9421548a978ff266e6",
+  "host_sha256": "e6ae7f49562a0a0dc8b08bdd67092f31d4418ce8f2fe9acad6cb7ef5de8a5f76",
+  "workload": "Configure 11 unchanged compiler modules. Diagnose source and decl. Repeat the decl query, then apply two comment-only edits to decl, query unchanged source, and idle after each edit.",
+  "sources_sha256": {
+    "kernel.mncs": "24bd0cf7c67d1312164d10155e20a41032ce0efa6e215f86c1e3ef22246fe1a9",
+    "parser.mncs": "4c29394be5c5fed1ca257464a1fc5dd9d138006ea3aa718932b60aafb51e9745",
+    "segment.mncs": "c7c9c17135bc358405504bf72d5aa2b0b9d7bc0666d48e2863c4f0ba91df28a5",
+    "backend_policy.mncs": "ec5c0a48d4025d0e68c8bfef49a1a791721775ad6191e4a57030ef12de5f48e3",
+    "lexer.mncs": "f9c49a2ec291ace46ddea3fe2d6e3eb0565b14b977222440216f9b90d46ff482",
+    "source.mncs": "f9bd036f4c515eb692906685f4b13a20e28174f7f05cbcfc601efb0fc2e61a32",
+    "decl.mncs": "311ca262e64dbda4e682d911a8c0268d6afa742facfc35b4b3f8c3cfee329eee",
+    "flow.mncs": "a8fc74e9ff1df0cfd3cce4ba43b9c3a742534f4af98421546eb9a0f339981ef1",
+    "project.mncs": "b7335c5ff776b941530380f651dbbe39cc6d5baef27a30fc6ece7567a0cf69f5",
+    "ssa.mncs": "49de32bdaaed155c9be932043abd84b57ff27e3985d071a20e3772fa034e581f",
+    "vm_emit.mncs": "a436be78f60bf60313982ede130f7c1483cf9d98a627f8bda2d0edff9774518a"
+  },
+  "address_space_limit_bytes": 8589934592,
+  "samples": [
+    {
+      "phase": "startup",
+      "seconds": 0.0,
+      "rss_bytes": 5357568,
+      "hwm_bytes": 5357568,
+      "sample_max_bytes": 5357568,
+      "stats": {
+        "frontend_runs": 0,
+        "index_publishes": 0,
+        "index_queries": 0,
+        "index_repairs": 0,
+        "indexed_documents": 0,
+        "indexed_occurrences": 0,
+        "snapshot_hits": 0,
+        "snapshot_misses": 0
+      }
+    },
+    {
+      "phase": "configure",
+      "seconds": 0.161,
+      "rss_bytes": 10149888,
+      "hwm_bytes": 10829824,
+      "sample_max_bytes": 10149888,
+      "stats": {
+        "frontend_runs": 0,
+        "index_publishes": 0,
+        "index_queries": 0,
+        "index_repairs": 0,
+        "indexed_documents": 0,
+        "indexed_occurrences": 0,
+        "snapshot_hits": 0,
+        "snapshot_misses": 0
+      }
+    },
+    {
+      "phase": "analyze_source",
+      "seconds": 0.499,
+      "rss_bytes": 40099840,
+      "hwm_bytes": 76894208,
+      "sample_max_bytes": 77099008,
+      "stats": {
+        "frontend_runs": 1,
+        "index_publishes": 1,
+        "index_queries": 0,
+        "index_repairs": 0,
+        "indexed_documents": 1,
+        "indexed_occurrences": 2054,
+        "snapshot_hits": 0,
+        "snapshot_misses": 1
+      }
+    },
+    {
+      "phase": "analyze_decl",
+      "seconds": 19.387,
+      "rss_bytes": 496791552,
+      "hwm_bytes": 1485373440,
+      "sample_max_bytes": 1468256256,
+      "stats": {
+        "frontend_runs": 2,
+        "index_publishes": 2,
+        "index_queries": 0,
+        "index_repairs": 0,
+        "indexed_documents": 2,
+        "indexed_occurrences": 71764,
+        "snapshot_hits": 0,
+        "snapshot_misses": 2
+      }
+    },
+    {
+      "phase": "idle",
+      "seconds": 10.0,
+      "rss_bytes": 496791552,
+      "hwm_bytes": 1485373440,
+      "sample_max_bytes": 496791552,
+      "stats": {
+        "frontend_runs": 2,
+        "index_publishes": 2,
+        "index_queries": 0,
+        "index_repairs": 0,
+        "indexed_documents": 2,
+        "indexed_occurrences": 71764,
+        "snapshot_hits": 0,
+        "snapshot_misses": 2
+      }
+    },
+    {
+      "phase": "warm_decl",
+      "seconds": 0.0,
+      "rss_bytes": 496791552,
+      "hwm_bytes": 1485373440,
+      "sample_max_bytes": 496791552,
+      "stats": {
+        "frontend_runs": 2,
+        "index_publishes": 2,
+        "index_queries": 0,
+        "index_repairs": 0,
+        "indexed_documents": 2,
+        "indexed_occurrences": 71764,
+        "snapshot_hits": 1,
+        "snapshot_misses": 2
+      }
+    },
+    {
+      "phase": "edit_1",
+      "seconds": 30.126,
+      "rss_bytes": 496099328,
+      "hwm_bytes": 2032218112,
+      "sample_max_bytes": 1999384576,
+      "stats": {
+        "frontend_runs": 3,
+        "index_publishes": 3,
+        "index_queries": 0,
+        "index_repairs": 0,
+        "indexed_documents": 2,
+        "indexed_occurrences": 71764,
+        "snapshot_hits": 1,
+        "snapshot_misses": 3
+      }
+    },
+    {
+      "phase": "warm_source_1",
+      "seconds": 0.0,
+      "rss_bytes": 496099328,
+      "hwm_bytes": 2032218112,
+      "sample_max_bytes": 496099328,
+      "stats": {
+        "frontend_runs": 3,
+        "index_publishes": 3,
+        "index_queries": 0,
+        "index_repairs": 0,
+        "indexed_documents": 2,
+        "indexed_occurrences": 71764,
+        "snapshot_hits": 2,
+        "snapshot_misses": 3
+      }
+    },
+    {
+      "phase": "idle_1",
+      "seconds": 10.0,
+      "rss_bytes": 496099328,
+      "hwm_bytes": 2032218112,
+      "sample_max_bytes": 496099328,
+      "stats": {
+        "frontend_runs": 3,
+        "index_publishes": 3,
+        "index_queries": 0,
+        "index_repairs": 0,
+        "indexed_documents": 2,
+        "indexed_occurrences": 71764,
+        "snapshot_hits": 2,
+        "snapshot_misses": 3
+      }
+    },
+    {
+      "phase": "edit_2",
+      "seconds": 30.355,
+      "rss_bytes": 517394432,
+      "hwm_bytes": 2032218112,
+      "sample_max_bytes": 1989861376,
+      "stats": {
+        "frontend_runs": 4,
+        "index_publishes": 4,
+        "index_queries": 0,
+        "index_repairs": 0,
+        "indexed_documents": 2,
+        "indexed_occurrences": 71764,
+        "snapshot_hits": 2,
+        "snapshot_misses": 4
+      }
+    },
+    {
+      "phase": "warm_source_2",
+      "seconds": 0.0,
+      "rss_bytes": 517402624,
+      "hwm_bytes": 2032218112,
+      "sample_max_bytes": 517402624,
+      "stats": {
+        "frontend_runs": 4,
+        "index_publishes": 4,
+        "index_queries": 0,
+        "index_repairs": 0,
+        "indexed_documents": 2,
+        "indexed_occurrences": 71764,
+        "snapshot_hits": 3,
+        "snapshot_misses": 4
+      }
+    },
+    {
+      "phase": "idle_2",
+      "seconds": 10.0,
+      "rss_bytes": 517402624,
+      "hwm_bytes": 2032218112,
+      "sample_max_bytes": 517402624,
+      "stats": {
+        "frontend_runs": 4,
+        "index_publishes": 4,
+        "index_queries": 0,
+        "index_repairs": 0,
+        "indexed_documents": 2,
+        "indexed_occurrences": 71764,
+        "snapshot_hits": 3,
+        "snapshot_misses": 4
+      }
+    }
+  ],
+  "allocator_release_events": 4,
+  "reused_work": "Unchanged diagnostics hit both resident source snapshots. Each decl edit performed one new frontend run.",
+  "coverage_limits": "The automatic reclamation run exercised two real compiler documents. Full project, SSA and emitter measurements used the preceding projection build with one controlled idle trim."
+}

@@ -1437,10 +1437,14 @@ fn handle_connection(stream: std::os::unix::net::UnixStream, service: Arc<Langua
         }
         let request: Result<RpcRequest, _> = serde_json::from_str(&line);
         let (id, outcome) = match request {
-            Ok(request) => (
-                request.id,
-                dispatch(&service, &request.method, request.params),
-            ),
+            Ok(request) => {
+                let frontend_runs = service.stats.snapshot().frontend_runs;
+                let outcome = dispatch(&service, &request.method, request.params);
+                if service.stats.snapshot().frontend_runs != frontend_runs {
+                    release_idle_heap();
+                }
+                (request.id, outcome)
+            }
             Err(error) => (
                 0,
                 Err(ServiceError::InvalidRequest {
@@ -1470,6 +1474,28 @@ fn handle_connection(stream: std::os::unix::net::UnixStream, service: Arc<Langua
         if std::io::Write::write_all(stream, encoded.as_bytes()).is_err() {
             return;
         }
+    }
+}
+
+// The resident host keeps semantic snapshots, but frontend temporaries
+// and retired snapshots can leave several GiB of unused pages in malloc
+// arenas. Release those pages at the request boundary after the analysis
+// results and change events have been published.
+fn release_idle_heap() {
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    {
+        unsafe extern "C" {
+            fn malloc_trim(pad: usize) -> std::ffi::c_int;
+        }
+        // glibc serializes access to its arenas. No live Rust allocations
+        // are released, including snapshots still used by another request.
+        let released = unsafe { malloc_trim(0) } != 0;
+        crate::startup_profile::emit(
+            "resident_heap_trim",
+            serde_json::json!({
+                "released": released,
+            }),
+        );
     }
 }
 
