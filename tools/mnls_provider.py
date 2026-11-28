@@ -569,6 +569,32 @@ def probe(workspace: Path, timeout: float, repository_roots: list[Path] | None =
     return ("ready", observed, "provider readiness contract satisfied")
 
 
+def resident_memory(lease: dict | None, service_pid: object) -> dict:
+    """Observe RSS only for the same lease process that answered status."""
+    if not isinstance(lease, dict) or lease.get("pid") != service_pid:
+        return {"status": "unknown", "reason": "resident-lease-identity-mismatch"}
+    if lease_process_liveness(lease)[0] is not True:
+        return {"status": "unknown", "reason": "resident-lease-process-unverified"}
+    try:
+        raw = (Path("/proc") / str(service_pid) / "status").read_text()
+        names = {"VmRSS": "rss_bytes", "VmHWM": "rss_high_water_bytes"}
+        memory = {}
+        for line in raw.splitlines():
+            field, _, raw_value = line.partition(":")
+            if field in names:
+                kib, unit = raw_value.split()
+                if unit != "kB":
+                    raise ValueError("unexpected procfs memory unit")
+                memory[names[field]] = int(kib) * 1024
+    except (OSError, ValueError):
+        return {"status": "unknown", "reason": "resident-memory-unreadable"}
+    if lease_process_liveness(lease)[0] is not True:
+        return {"status": "unknown", "reason": "resident-lease-process-changed"}
+    if len(memory) != len(names):
+        return {"status": "unknown", "reason": "resident-memory-incomplete"}
+    return {"status": "observed", "source": "linux-procfs", "pid": service_pid, **memory}
+
+
 def status_document(workspace: Path, timeout: float, repository_roots: list[Path] | None = None) -> dict:
     selected_roots = repository_roots or [workspace]
     state, observed, detail = probe(workspace, timeout, selected_roots)
@@ -634,6 +660,7 @@ def status_document(workspace: Path, timeout: float, repository_roots: list[Path
             "documents": observed.get("documents"),
             "workspace_repository_roots": observed.get("workspace_repository_roots"),
             "analysis_pending": observed.get("analysis_pending"),
+            "resource_usage": resident_memory(lease, service.get("pid")),
             "diagnostics_error": diagnostics.get("error"),
             "diagnostics_warning": diagnostics.get("warning"),
             "obligations_fail": obligations.get("fail"),

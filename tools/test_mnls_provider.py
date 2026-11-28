@@ -432,6 +432,18 @@ class SocketSafetyTests(unittest.TestCase):
         self.assertGreater(identity["start_ticks"], 0)
         self.assertRegex(identity["executable_sha256"], r"^sha256:[0-9a-f]{64}$")
 
+    @unittest.skipUnless(Path("/proc/self/status").is_file(), "Linux procfs required")
+    def test_resident_memory_is_bound_to_the_measured_lease_process(self) -> None:
+        pid = os.getpid()
+        lease = {"pid": pid, "process_identity": PROVIDER_MODULE.current_process_identity(pid)}
+        observation = PROVIDER_MODULE.resident_memory(lease, pid)
+        self.assertEqual(observation["status"], "observed", observation)
+        self.assertGreater(observation["rss_bytes"], 0)
+        self.assertGreaterEqual(observation["rss_high_water_bytes"], observation["rss_bytes"])
+        self.assertEqual(PROVIDER_MODULE.resident_memory(lease, pid + 1)["status"], "unknown")
+        lease["process_identity"]["start_ticks"] += 1
+        self.assertEqual(PROVIDER_MODULE.resident_memory(lease, pid)["status"], "unknown")
+
     def test_ensure_refuses_before_touching_access_denied_resident(self) -> None:
         workspace = self.workspace()
         socket_path = PROVIDER_MODULE.socket_path(workspace)
