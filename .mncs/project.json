@@ -1,7 +1,7 @@
 {
   "schema_version": "mncs-family.repository-manifest/v0alpha1",
   "repository": "mncs-language-service",
-  "revision": 7,
+  "revision": 8,
   "manifest_location": "in-repository",
   "authority": {"note": "Language Service owns resident query/protocol projections and bounded family context; mncs-language owns language semantics and Commons owns family architecture/pressure facts."},
   "organization": {
@@ -37,7 +37,7 @@
       {"contract": "mncs-commons.pressure-registry", "envelope": {"op": "any"}, "required": false}
     ],
     "tests": [
-      {"test": "language-service-tests", "covers": ["language-tooling"], "obligation": "self", "command": {"argv": ["cargo", "test", "--workspace"], "toolchains": {"MNCS_STDLIB_ROOT": {"repository": "mncs-stdlib", "path": "."}, "MNCS_LIBRARY_PATH": {"repository": "mncs-stdlib", "path": "library"}}, "timeout_seconds": 600}},
+      {"test": "language-service-tests", "covers": ["language-tooling"], "obligation": "self", "command": {"argv": ["cargo", "test", "--workspace"], "toolchains": {"MNCS_STDLIB_ROOT": {"repository": "mncs-stdlib", "path": "."}, "MNCS_LIBRARY_PATH": {"repository": "mncs-stdlib", "path": "library"}, "MNCS_LANGUAGE_ROOT": {"repository": "mncs-language", "path": "."}, "MNCS_COMMONS_ROOT": {"repository": "mncs-commons", "path": "."}}, "timeout_seconds": 600}},
       {"test": "provider-tests", "covers": ["resident-status", "resident-reconcile", "semantic-poll", "semantic-capsule", "semantic-query"], "obligation": "self", "command": {"argv": ["python3", "tools/test_mnls_provider.py"], "timeout_seconds": 600, "toolchains": {"MNCS_STDLIB_ROOT": {"repository": "mncs-stdlib", "path": "."}, "MNCS_LIBRARY_PATH": {"repository": "mncs-stdlib", "path": "library"}}}}
     ]
   }

@@ -516,7 +516,7 @@ pub fn query(
         .library_modules
         .iter()
         .filter(|item| {
-            let matches_symbol = symbol_filter.as_deref().map_or(true, |needle| {
+            let matches_symbol = symbol_filter.as_deref().is_none_or(|needle| {
                 item.module
                     .as_deref()
                     .map(|module| module.to_ascii_lowercase().contains(needle))

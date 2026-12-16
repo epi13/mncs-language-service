@@ -58,6 +58,9 @@ struct Kernel {
 
 static KERNEL: OnceLock<Result<Kernel, String>> = OnceLock::new();
 
+type ExecutionFields = Vec<(String, ExecutionValue)>;
+type ExecutionResult = Result<(ExecutionFields, &'static Kernel), String>;
+
 fn frontend_error(front_end: &SourceFrontEndResult) -> String {
     let details = front_end
         .diagnostics
@@ -202,7 +205,7 @@ fn execute(
     record_name: &str,
     bytes: &[u8],
     numeric_arguments: &[u64],
-) -> Result<(Vec<(String, ExecutionValue)>, &'static Kernel), String> {
+) -> ExecutionResult {
     let input_limit = match function {
         POSITION_FUNCTION => POSITION_INPUT_CAPACITY,
         WINDOW_FUNCTION => WINDOW_INPUT_CAPACITY,

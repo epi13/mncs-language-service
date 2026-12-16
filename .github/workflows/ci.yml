@@ -17,6 +17,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Checkout pinned MNCS standard-library test source
+        uses: actions/checkout@v4
+        with:
+          repository: epi13/mncs-stdlib
+          ref: 7f1d3bae9ab676c45b73811cdb2e5827658c69ff
+          path: mncs-stdlib
+      - name: Checkout pinned MNCS language authority
+        uses: actions/checkout@v4
+        with:
+          repository: epi13/mncs-language
+          ref: 18b22923613bb54875c5445cf16eaee31ede276b
+          path: mncs-language
+      - name: Checkout pinned Commons family authority
+        uses: actions/checkout@v4
+        with:
+          repository: epi13/MNCS-Commons
+          ref: 7cb9375679cdc8d8ccae7b8be8d60b71f1eb5db6
+          path: MNCS-Commons
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
@@ -26,6 +44,11 @@ jobs:
       - run: cargo build --workspace
       - name: Workspace tests (includes static-syntax tokenization + live lexer conformance)
         run: cargo test --workspace
+        env:
+          MNCS_STDLIB_ROOT: ${{ github.workspace }}/mncs-stdlib
+          MNCS_LIBRARY_PATH: ${{ github.workspace }}/mncs-stdlib/library
+          MNCS_LANGUAGE_ROOT: ${{ github.workspace }}/mncs-language
+          MNCS_COMMONS_ROOT: ${{ github.workspace }}/MNCS-Commons
 
   integration-assets:
     name: Grammar & Linguist assets

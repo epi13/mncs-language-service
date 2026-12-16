@@ -2715,9 +2715,7 @@ impl LanguageService {
             let candidates = frontier
                 .into_iter()
                 .filter_map(|current| {
-                    let Some(entry) = workspace.entry(&current) else {
-                        return None;
-                    };
+                    let entry = workspace.entry(&current)?;
                     Some(entry.deps.iter().map(move |edge| {
                         // Follow live resolution so a moved module is reported
                         // at its current owner. External files have no live
@@ -3713,11 +3711,10 @@ fn format_token_kind(kind: &mncs_syntax::TokenKind) -> String {
 fn build_symbol_tree(uri: &str, snapshot: &DocumentAnalysis) -> Vec<DocumentSymbolNode> {
     // Roots: module, top-level types/records, functions. Children attach via
     // parent links in the flat index.
-    let count = snapshot.symbols.symbols.len();
     let mut children: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
     let mut roots = Vec::new();
-    for index in 0..count {
-        match snapshot.symbols.symbols[index].parent {
+    for (index, symbol) in snapshot.symbols.symbols.iter().enumerate() {
+        match symbol.parent {
             Some(parent) => children.entry(parent).or_default().push(index),
             None => roots.push(index),
         }
