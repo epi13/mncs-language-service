@@ -613,15 +613,8 @@ mod tests {
 
     #[test]
     fn native_workspace_name_match_handles_substrings_and_utf8_bytes() {
-        let manifest_dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-        let library = [
-            manifest_dir.join("../../../mncs-stdlib/library"),
-            manifest_dir.join("../../../../mncs-stdlib/library"),
-            manifest_dir.join("../../../../../mncs-stdlib/library"),
-        ]
-        .into_iter()
-        .find(|path| path.join("core/sequences.mncs").is_file())
-        .expect("sibling MNCS standard library");
+        let library =
+            crate::modules::discover_test_stdlib_library().expect("sibling MNCS standard library");
         assert!(library.join("core/sequences.mncs").is_file());
         std::env::set_var("MNCS_LIBRARY_PATH", &library);
 
@@ -699,15 +692,8 @@ mod tests {
 
     #[test]
     fn native_completion_prefix_matches_match_rust_for_utf8_and_empty_prefix() {
-        let manifest_dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-        let library = [
-            manifest_dir.join("../../../mncs-stdlib/library"),
-            manifest_dir.join("../../../../mncs-stdlib/library"),
-            manifest_dir.join("../../../../../mncs-stdlib/library"),
-        ]
-        .into_iter()
-        .find(|path| path.join("core/sequences.mncs").is_file())
-        .expect("sibling MNCS standard library");
+        let library =
+            crate::modules::discover_test_stdlib_library().expect("sibling MNCS standard library");
         std::env::set_var("MNCS_LIBRARY_PATH", &library);
 
         let cache = RwLock::new(None);

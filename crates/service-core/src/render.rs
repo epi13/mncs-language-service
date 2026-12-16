@@ -844,15 +844,8 @@ mod completion_prefix_tests {
 
     #[test]
     fn completion_prefix_collection_executes_bounded_native_batches() {
-        let manifest_dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-        let library = [
-            manifest_dir.join("../../../mncs-stdlib/library"),
-            manifest_dir.join("../../../../mncs-stdlib/library"),
-            manifest_dir.join("../../../../../mncs-stdlib/library"),
-        ]
-        .into_iter()
-        .find(|path| path.join("core/sequences.mncs").is_file())
-        .expect("sibling MNCS standard library");
+        let library =
+            crate::modules::discover_test_stdlib_library().expect("sibling MNCS standard library");
         std::env::set_var("MNCS_LIBRARY_PATH", &library);
 
         let cache = std::sync::RwLock::new(None);

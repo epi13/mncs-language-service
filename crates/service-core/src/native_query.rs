@@ -394,15 +394,8 @@ mod tests {
 
     #[test]
     fn status_summary_preserves_first_pass_through_the_resident_kernel() {
-        let manifest_dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-        let library = [
-            manifest_dir.join("../../../mncs-stdlib/library"),
-            manifest_dir.join("../../../../mncs-stdlib/library"),
-            manifest_dir.join("../../../../../mncs-stdlib/library"),
-        ]
-        .into_iter()
-        .find(|path| path.join("core/status.mncs").is_file())
-        .expect("sibling MNCS standard library");
+        let library =
+            crate::modules::discover_test_stdlib_library().expect("sibling MNCS standard library");
         std::env::set_var("MNCS_LIBRARY_PATH", &library);
 
         let cache = RwLock::new(None);

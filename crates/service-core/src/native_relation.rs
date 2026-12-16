@@ -698,21 +698,7 @@ mod tests {
     use super::*;
 
     fn library() -> std::path::PathBuf {
-        let manifest_dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-        if let Some(root) = std::env::var_os("MNCS_STDLIB_ROOT") {
-            let library = std::path::PathBuf::from(root).join("library");
-            if library.join("std/sort.mncs").is_file() {
-                return library;
-            }
-        }
-        [
-            manifest_dir.join("../../../mncs-stdlib/library"),
-            manifest_dir.join("../../../../mncs-stdlib/library"),
-            manifest_dir.join("../../../../../mncs-stdlib/library"),
-        ]
-        .into_iter()
-        .find(|path| path.join("std/sort.mncs").is_file())
-        .expect("sibling MNCS standard library")
+        crate::modules::discover_test_stdlib_library().expect("sibling MNCS standard library")
     }
 
     #[test]

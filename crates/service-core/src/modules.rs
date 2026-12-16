@@ -96,6 +96,29 @@ pub fn discover_stdlib_root() -> Option<PathBuf> {
     None
 }
 
+/// Locates the standard-library module tree for unit tests. CI supplies the
+/// authoritative `MNCS_STDLIB_ROOT`; local worktrees retain the manifest-
+/// relative sibling lookup used by the test suite.
+#[cfg(test)]
+pub(crate) fn discover_test_stdlib_library() -> Option<PathBuf> {
+    if std::env::var_os("MNCS_STDLIB_ROOT").is_some() {
+        return discover_stdlib_root()
+            .map(|root| root.join("library"))
+            .filter(|library| library.is_dir());
+    }
+
+    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    [
+        manifest_dir.join("../../../mncs-stdlib"),
+        manifest_dir.join("../../../../mncs-stdlib"),
+        manifest_dir.join("../../../../../mncs-stdlib"),
+    ]
+    .into_iter()
+    .find(|root| root.join("stdlib-manifest.json").is_file())
+    .map(|root| root.join("library"))
+    .filter(|library| library.is_dir())
+}
+
 /// `(module name, required profile)` pairs from the discovered stdlib
 /// manifest, best-effort: an absent, unreadable, or wrong-schema manifest
 /// yields no names rather than an error, so completion degrades to local
