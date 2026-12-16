@@ -141,7 +141,10 @@ async fn family_agent_context_is_bounded_and_identity_bound() {
     let result = call(
         &harness.peer,
         "family_agent_context".to_owned(),
-        serde_json::json!({ "max_items": 4 }),
+        serde_json::json!({
+            "repository": "mncs-language-service",
+            "max_items": 4
+        }),
     )
     .await;
     assert!(!result.is_error.unwrap_or(false), "{:?}", result.content);
