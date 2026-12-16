@@ -12,6 +12,8 @@ use crate::analysis::DocumentAnalysis;
 use crate::indexes::{self, SymbolKind};
 use crate::queries::{CompletionCandidate, CompletionClass, TokenAnnotation, TokenClass};
 
+type NativePrefixMatches<'a> = &'a mut dyn FnMut(&[String], &str) -> Option<Vec<bool>>;
+
 pub(crate) const KEYWORDS: [&str; 30] = [
     "mncs",
     "module",
@@ -375,7 +377,7 @@ pub(crate) fn compute_completion(
     snapshot: &DocumentAnalysis,
     line: u32,
     character: u32,
-    native_prefix_matches: &mut dyn FnMut(&[String], &str) -> Option<Vec<bool>>,
+    native_prefix_matches: NativePrefixMatches<'_>,
 ) -> Vec<CompletionCandidate> {
     let text = snapshot.text();
     let byte = snapshot.positions.offset_of(text, line, character);
@@ -474,7 +476,7 @@ fn use_line_prefix(text: &str, line: u32, character: u32) -> Option<String> {
 /// prefix-filtered. Best-effort: no manifest, no candidates.
 fn module_completions(
     prefix: &str,
-    native_prefix_matches: &mut dyn FnMut(&[String], &str) -> Option<Vec<bool>>,
+    native_prefix_matches: NativePrefixMatches<'_>,
 ) -> Vec<CompletionCandidate> {
     let mut collector =
         CompletionCollector::new(prefix, !prefix.is_empty(), false, native_prefix_matches);
@@ -498,7 +500,7 @@ struct CompletionCollector<'a> {
     seen: BTreeSet<String>,
     pending: Vec<CompletionCandidate>,
     items: Vec<CompletionCandidate>,
-    native_prefix_matches: &'a mut dyn FnMut(&[String], &str) -> Option<Vec<bool>>,
+    native_prefix_matches: NativePrefixMatches<'a>,
 }
 
 impl<'a> CompletionCollector<'a> {
@@ -506,7 +508,7 @@ impl<'a> CompletionCollector<'a> {
         prefix: &'a str,
         filter_by_prefix: bool,
         deduplicate: bool,
-        native_prefix_matches: &'a mut dyn FnMut(&[String], &str) -> Option<Vec<bool>>,
+        native_prefix_matches: NativePrefixMatches<'a>,
     ) -> Self {
         Self {
             prefix,
@@ -693,7 +695,7 @@ fn scoped_candidates(
     byte: usize,
     prefix: &str,
     filter_by_prefix: bool,
-    native_prefix_matches: &mut dyn FnMut(&[String], &str) -> Option<Vec<bool>>,
+    native_prefix_matches: NativePrefixMatches<'_>,
 ) -> Vec<CompletionCandidate> {
     let mut collector =
         CompletionCollector::new(prefix, filter_by_prefix, true, native_prefix_matches);

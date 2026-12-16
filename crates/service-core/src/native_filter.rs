@@ -654,7 +654,7 @@ mod tests {
             "\u{00e9}".as_bytes(),
         )
         .expect("UTF-8 byte substring match");
-        assert_eq!(unicode.matched[0], true);
+        assert!(unicode.matched[0]);
         assert_eq!(unicode.matched_count, 1);
         assert_eq!(
             first.dependency_source_identities,
