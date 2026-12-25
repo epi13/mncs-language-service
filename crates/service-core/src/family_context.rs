@@ -8,12 +8,14 @@
 //! read Commons' raw model, delta history, pressure records, or generated
 //! views.
 
+use std::collections::BTreeMap;
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::{Mutex, OnceLock};
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -36,6 +38,173 @@ const LANGUAGE_AUTHORITY_ITEMS: usize = 256;
 // for scheduling variance instead of timing out a valid authority response.
 const AUTHORITY_QUERY_TIMEOUT: Duration = Duration::from_secs(12);
 const MAX_AUTHORITY_OUTPUT: usize = 2 * 1024 * 1024;
+const MAX_PROJECTION_CACHE_ENTRIES: usize = 32;
+
+fn file_stamp_into(hasher: &mut Sha256, label: &str, path: &Path) {
+    hasher.update(label.as_bytes());
+    hasher.update([0]);
+    match fs::metadata(path) {
+        Ok(meta) => {
+            hasher.update(b"1");
+            hasher.update(meta.len().to_le_bytes());
+            if let Ok(modified) = meta.modified() {
+                if let Ok(since) = modified.duration_since(UNIX_EPOCH) {
+                    hasher.update(since.as_nanos().to_le_bytes());
+                }
+            }
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::MetadataExt;
+                hasher.update(meta.dev().to_le_bytes());
+                hasher.update(meta.ino().to_le_bytes());
+                hasher.update(meta.ctime_nsec().to_le_bytes());
+            }
+        }
+        Err(_) => {
+            hasher.update(b"0");
+        }
+    }
+    hasher.update([0xff]);
+}
+
+fn dir_json_stamps_into(hasher: &mut Sha256, root: &Path, include_views: bool) {
+    let mut stack = vec![root.to_path_buf()];
+    let mut files = Vec::new();
+    while let Some(dir) = stack.pop() {
+        let Ok(entries) = fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                if !include_views && path.file_name().and_then(|n| n.to_str()) == Some("views") {
+                    continue;
+                }
+                stack.push(path);
+            } else if path.extension().and_then(|e| e.to_str()) == Some("json") {
+                files.push(path);
+            }
+        }
+    }
+    files.sort();
+    for path in files {
+        let rel = path
+            .strip_prefix(root)
+            .unwrap_or(&path)
+            .to_string_lossy()
+            .into_owned();
+        file_stamp_into(hasher, &rel, &path);
+    }
+}
+
+fn manifest_validation_cache_key(
+    repository_root: &Path,
+    manifest_path: &Path,
+    manifest_identity: &str,
+    repository: Option<&str>,
+    standard_root: &Path,
+) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(b"mncs.ls.manifest-validation-key/1\0");
+    hasher.update(manifest_identity.as_bytes());
+    hasher.update([0]);
+    hasher.update(repository.unwrap_or_default().as_bytes());
+    hasher.update([0]);
+    hasher.update(repository_root.to_string_lossy().as_bytes());
+    hasher.update([0]);
+    file_stamp_into(&mut hasher, "manifest", manifest_path);
+    file_stamp_into(
+        &mut hasher,
+        "validator",
+        &standard_root.join("scripts/validate-family-manifest.py"),
+    );
+    file_stamp_into(
+        &mut hasher,
+        "schema",
+        &standard_root.join("schemas/mncs-family-repository-manifest-v0alpha1.schema.json"),
+    );
+    // Bind declared fingerprint_sources and evidence_refs so any change invalidates.
+    if let Ok(raw) = fs::read(manifest_path) {
+        if let Ok(doc) = serde_json::from_slice::<Value>(&raw) {
+            if let Some(provides) = doc
+                .pointer("/contracts/provides")
+                .and_then(Value::as_array)
+            {
+                for item in provides {
+                    if let Some(sources) = item.get("fingerprint_sources").and_then(Value::as_array)
+                    {
+                        for src in sources.iter().filter_map(Value::as_str) {
+                            let target = repository_root.join(src);
+                            if target.is_dir() {
+                                dir_json_stamps_into(&mut hasher, &target, true);
+                                file_stamp_into(&mut hasher, src, &target);
+                            } else {
+                                file_stamp_into(&mut hasher, src, &target);
+                            }
+                        }
+                    }
+                }
+            }
+            if let Some(consumes) = doc
+                .pointer("/contracts/consumes")
+                .and_then(Value::as_array)
+            {
+                for item in consumes {
+                    if let Some(refs) = item.get("evidence_refs").and_then(Value::as_array) {
+                        for r in refs.iter().filter_map(Value::as_str) {
+                            file_stamp_into(&mut hasher, r, &repository_root.join(r));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    format!("sha256:{:x}", hasher.finalize())
+}
+
+fn commons_projection_cache_key(
+    root: &Path,
+    repository: &str,
+    known_architecture_identity: Option<&str>,
+    max_items: usize,
+) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(b"mncs.ls.commons-projection-key/1\0");
+    hasher.update(root.to_string_lossy().as_bytes());
+    hasher.update([0]);
+    hasher.update(repository.as_bytes());
+    hasher.update([0]);
+    hasher.update(known_architecture_identity.unwrap_or_default().as_bytes());
+    hasher.update([0]);
+    hasher.update(max_items.to_le_bytes());
+    file_stamp_into(
+        &mut hasher,
+        "arch-model",
+        &root.join("family/architecture-model-v1.json"),
+    );
+    file_stamp_into(
+        &mut hasher,
+        "arch-delta",
+        &root.join("family/architecture-delta-history-v1.json"),
+    );
+    file_stamp_into(
+        &mut hasher,
+        "unresolved-view",
+        &root.join("pressures/views/unresolved-language.json"),
+    );
+    dir_json_stamps_into(&mut hasher, &root.join("pressures"), false);
+    format!("sha256:{:x}", hasher.finalize())
+}
+
+fn manifest_cache() -> &'static Mutex<BTreeMap<String, Value>> {
+    static CACHE: OnceLock<Mutex<BTreeMap<String, Value>>> = OnceLock::new();
+    CACHE.get_or_init(|| Mutex::new(BTreeMap::new()))
+}
+
+fn commons_cache() -> &'static Mutex<BTreeMap<String, Value>> {
+    static CACHE: OnceLock<Mutex<BTreeMap<String, Value>>> = OnceLock::new();
+    CACHE.get_or_init(|| Mutex::new(BTreeMap::new()))
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FamilyAgentContextResponse {
@@ -959,6 +1128,26 @@ fn load_manifest_validation(
     }
     let standard_root = discover_standard_root(repository_root)
         .ok_or_else(|| "Standard checkout was not found".to_owned())?;
+    let use_cache = env::var_os("MNCS_STANDARD_COMMAND").is_none()
+        && env::var_os("MNCS_LS_DISABLE_CONTEXT_CACHE").is_none();
+    let cache_key = if use_cache {
+        Some(manifest_validation_cache_key(
+            repository_root,
+            manifest_path,
+            manifest_identity,
+            repository,
+            &standard_root,
+        ))
+    } else {
+        None
+    };
+    if let Some(key) = &cache_key {
+        if let Ok(guard) = manifest_cache().lock() {
+            if let Some(hit) = guard.get(key) {
+                return Ok(hit.clone());
+            }
+        }
+    }
     let command = env::var_os("MNCS_STANDARD_COMMAND").unwrap_or_else(|| "python3".into());
     let manifest = manifest_path.to_string_lossy().into_owned();
     let root = repository_root.to_string_lossy().into_owned();
@@ -978,6 +1167,14 @@ fn load_manifest_validation(
     {
         return Err("Standard validation projection is not bound to this manifest".to_owned());
     }
+    if let Some(key) = cache_key {
+        if let Ok(mut guard) = manifest_cache().lock() {
+            if guard.len() >= MAX_PROJECTION_CACHE_ENTRIES {
+                guard.clear();
+            }
+            guard.insert(key, value.clone());
+        }
+    }
     Ok(value)
 }
 
@@ -993,6 +1190,25 @@ fn load_commons_projection(
         )
         .map_err(|error| format!("Commons projection JSON is invalid: {error}"))?
     } else {
+        let use_cache = env::var_os("MNCS_COMMONS_COMMAND").is_none()
+            && env::var_os("MNCS_LS_DISABLE_CONTEXT_CACHE").is_none();
+        let cache_key = if use_cache {
+            Some(commons_projection_cache_key(
+                root,
+                repository,
+                known_architecture_identity,
+                max_items,
+            ))
+        } else {
+            None
+        };
+        if let Some(key) = &cache_key {
+            if let Ok(guard) = commons_cache().lock() {
+                if let Some(hit) = guard.get(key) {
+                    return parse_commons_projection(hit.clone(), root, max_items);
+                }
+            }
+        }
         let command = env::var_os("MNCS_COMMONS_COMMAND").unwrap_or_else(|| "python3".into());
         let mut args = vec![
             "-m".to_owned(),
@@ -1012,7 +1228,16 @@ fn load_commons_projection(
         }
         let refs = args.iter().map(String::as_str).collect::<Vec<_>>();
         let pythonpath = root.join("src");
-        run_json_command(&command, &refs, root, Some(&pythonpath), false)?
+        let fresh = run_json_command(&command, &refs, root, Some(&pythonpath), false)?;
+        if let Some(key) = cache_key {
+            if let Ok(mut guard) = commons_cache().lock() {
+                if guard.len() >= MAX_PROJECTION_CACHE_ENTRIES {
+                    guard.clear();
+                }
+                guard.insert(key, fresh.clone());
+            }
+        }
+        fresh
     };
     parse_commons_projection(value, root, max_items)
 }
@@ -1607,5 +1832,41 @@ mod tests {
         assert_eq!(parsed.architecture_state, "current");
         assert_eq!(parsed.pressure_state, "stale");
         assert!(!parsed.limitations.is_empty());
+    }
+
+    #[test]
+    fn dependency_cache_keys_preserve_hits_and_invalidate_on_source_change() {
+        let root = env::temp_dir().join(format!(
+            "mncs-family-context-cache-{}",
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir_all(root.join("pressures/records")).unwrap();
+        fs::create_dir_all(root.join("pressures/views")).unwrap();
+        fs::create_dir_all(root.join("architecture")).unwrap();
+        let arch = root.join("architecture/model.json");
+        let rec = root.join("pressures/records/p1.json");
+        let view = root.join("pressures/views/unresolved-language.json");
+        fs::write(&arch, b"{}").unwrap();
+        fs::write(&rec, b"{\"id\":\"P-1\"}").unwrap();
+        fs::write(&view, b"{\"rows\":[]}").unwrap();
+
+        let key1 = commons_projection_cache_key(&root, "mncs-rights-provenance", None, 8);
+        let key2 = commons_projection_cache_key(&root, "mncs-rights-provenance", None, 8);
+        assert_eq!(key1, key2, "unchanged inputs must produce identical cache key");
+
+        // Mutate a pressure record -> key must change immediately
+        fs::write(&rec, b"{\"id\":\"P-1\",\"status\":\"resolved\"}").unwrap();
+        let key3 = commons_projection_cache_key(&root, "mncs-rights-provenance", None, 8);
+        assert_ne!(key1, key3, "pressure edit must invalidate Commons cache key");
+
+        // Mutate generated view -> key must change immediately
+        fs::write(&view, b"{\"rows\":[{\"id\":\"P-1\"}]}").unwrap();
+        let key4 = commons_projection_cache_key(&root, "mncs-rights-provenance", None, 8);
+        assert_ne!(key3, key4, "view edit must invalidate Commons cache key");
+
+        fs::remove_dir_all(root).unwrap();
     }
 }
