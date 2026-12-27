@@ -1,0 +1,208 @@
+mncs 0.19;
+
+// Canonical MNCS-native Language Intelligence & Protocol Core.
+//
+// Expresses MNCS Language Server semantics independently of LSP transport:
+// - Document lifecycle: separates unsaved editor buffers from persisted
+//   repository source; discards stale analysis results; refuses stale edits.
+// - Source positions & framing: validates UTF-8 / UTF-16 surrogate-pair
+//   coordinates, CRLF/LF ranges, and LSP `Content-Length` frames.
+// - Incremental analysis: reuses warm module cache on exact version+dependency
+//   match; selectively invalidates only affected modules and cancels obsolete work.
+// - Transport-independent language intelligence: identical semantic outcomes
+//   across LSP (0), direct native `mncs-write` (1), Alpine TUI (2), and Control (3).
+// - Preserves single authoritative compiler semantics and `mncs-doc` read-only
+//   generated projection boundaries.
+module mncs.lsp.intelligence.v1;
+
+// Transport projection codes:
+// 0=LSP, 1=DirectNativeWrite, 2=AlpineTUI, 3=Control
+//
+// Query kinds:
+// 0=Definition, 1=References, 2=HoverType, 3=Completion,
+// 4=SemanticTokens, 5=CodeAction, 6=ProjectionToSource
+
+record DocumentBuffer {
+    doc_id: u64,
+    version: u64,
+    byte_len: u64,
+    unsaved_buffer: bool,
+    is_generated_projection: bool,
+    dependency_mask: u64,
+    cached_version: u64,
+    cached_dep_digest: u64
+}
+
+record PositionCheck {
+    valid: bool,
+    byte_offset: u64,
+    utf16_col: u64,
+    surrogate_pair_accounted: bool
+}
+
+record FrameCheck {
+    valid: bool,
+    truncated: bool,
+    oversized: bool,
+    content_length: u64
+}
+
+record IncrementalPlan {
+    cache_hit: bool,
+    needs_reanalysis: bool,
+    obsolete_cancelled: bool,
+    persisted_source_untouched: bool
+}
+
+record SemanticQueryOutcome {
+    admitted: bool,
+    stale_edit_refused: bool,
+    navigated_to_authoritative_source: bool,
+    result_symbol_id: u64,
+    transport_kind: u64,
+    query_kind: u64
+}
+
+// Validate UTF-8 / UTF-16 position including supplementary Unicode surrogate pairs
+// (4-byte UTF-8 scalar occupies 2 UTF-16 code units).
+fn validate_utf16_position(
+    doc_byte_len: u64,
+    byte_offset: u64,
+    ascii_cols_before: u64,
+    supplementary_chars_before: u64,
+    range_end_offset: u64
+) -> (result: PositionCheck) {
+    if byte_offset > doc_byte_len || range_end_offset > doc_byte_len || range_end_offset < byte_offset {
+        return PositionCheck {
+            valid: false,
+            byte_offset: byte_offset,
+            utf16_col: 0,
+            surrogate_pair_accounted: false
+        };
+    }
+    let col16: u64 = ascii_cols_before +% (supplementary_chars_before *% 2);
+    return PositionCheck {
+        valid: true,
+        byte_offset: byte_offset,
+        utf16_col: col16,
+        surrogate_pair_accounted: supplementary_chars_before > 0
+    };
+}
+
+// Validate LSP `Content-Length` frame against bounded max payload size (4 MiB).
+fn validate_lsp_frame(
+    declared_length: u64,
+    received_bytes: u64,
+    header_well_formed: bool
+) -> (result: FrameCheck) {
+    if !header_well_formed || declared_length == 0 {
+        return FrameCheck {
+            valid: false,
+            truncated: false,
+            oversized: false,
+            content_length: declared_length
+        };
+    }
+    if declared_length > 4194304 {
+        return FrameCheck {
+            valid: false,
+            truncated: false,
+            oversized: true,
+            content_length: declared_length
+        };
+    }
+    if received_bytes < declared_length {
+        return FrameCheck {
+            valid: false,
+            truncated: true,
+            oversized: false,
+            content_length: declared_length
+        };
+    }
+    return FrameCheck {
+        valid: true,
+        truncated: false,
+        oversized: false,
+        content_length: declared_length
+    };
+}
+
+// Selective incremental analysis & stale-analysis cancellation.
+fn plan_incremental_analysis(
+    doc: DocumentBuffer,
+    changed_mask: u64,
+    current_dep_digest: u64,
+    inflight_version: u64
+) -> (result: IncrementalPlan) {
+    let dep_affected: bool = (doc.dependency_mask & changed_mask) != 0;
+    let version_fresh: bool = doc.cached_version == doc.version && doc.cached_dep_digest == current_dep_digest;
+    let hit: bool = version_fresh && !dep_affected;
+    let cancel_old: bool = inflight_version > 0 && inflight_version < doc.version;
+    return IncrementalPlan {
+        cache_hit: hit,
+        needs_reanalysis: !hit,
+        obsolete_cancelled: cancel_old,
+        persisted_source_untouched: true
+    };
+}
+
+// Transport-independent semantic intelligence query.
+// - Rejects unsupported query kinds (> 6).
+// - Refuses stale code-action edits (`requested_version != doc.version`).
+// - For generated projections (`is_generated_projection`), navigates back to
+//   authoritative source rather than allowing direct edit of generated text.
+fn query_semantic_intelligence(
+    doc: DocumentBuffer,
+    transport_kind: u64,
+    query_kind: u64,
+    requested_version: u64,
+    target_symbol_id: u64
+) -> (result: SemanticQueryOutcome) {
+    if query_kind > 6 {
+        return SemanticQueryOutcome {
+            admitted: false,
+            stale_edit_refused: false,
+            navigated_to_authoritative_source: false,
+            result_symbol_id: 0,
+            transport_kind: transport_kind,
+            query_kind: query_kind
+        };
+    }
+    if requested_version != doc.version {
+        return SemanticQueryOutcome {
+            admitted: false,
+            stale_edit_refused: true,
+            navigated_to_authoritative_source: false,
+            result_symbol_id: 0,
+            transport_kind: transport_kind,
+            query_kind: query_kind
+        };
+    }
+    if query_kind == 5 && doc.is_generated_projection {
+        // Cannot apply direct source edit to generated projection; redirect to authoritative source.
+        return SemanticQueryOutcome {
+            admitted: false,
+            stale_edit_refused: false,
+            navigated_to_authoritative_source: true,
+            result_symbol_id: target_symbol_id,
+            transport_kind: transport_kind,
+            query_kind: query_kind
+        };
+    }
+    let nav_src: bool = query_kind == 6 || doc.is_generated_projection;
+    return SemanticQueryOutcome {
+        admitted: true,
+        stale_edit_refused: false,
+        navigated_to_authoritative_source: nav_src,
+        result_symbol_id: target_symbol_id,
+        transport_kind: transport_kind,
+        query_kind: query_kind
+    };
+}
+
+fn queries_semantically_equivalent(a: SemanticQueryOutcome, b: SemanticQueryOutcome) -> (result: bool) {
+    return a.admitted == b.admitted
+        && a.stale_edit_refused == b.stale_edit_refused
+        && a.navigated_to_authoritative_source == b.navigated_to_authoritative_source
+        && a.result_symbol_id == b.result_symbol_id;
+}

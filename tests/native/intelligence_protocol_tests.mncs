@@ -1,0 +1,50 @@
+mncs 0.19;
+
+module mncs.lsp.tests.intelligence_protocol;
+
+use mncs.test.assertions;
+use mncs.test.suite;
+use mncs.lsp.intelligence.v1 as li;
+
+test unicode_framing_incremental_and_protocol_equivalence() -> (result: TestResult) {
+    let pos_ok: li.PositionCheck = li.validate_utf16_position(100, 12, 8, 3, 20);
+    let pos_bad: li.PositionCheck = li.validate_utf16_position(100, 50, 8, 0, 40);
+
+    let f_ok: li.FrameCheck = li.validate_lsp_frame(256, 256, true);
+    let f_trunc: li.FrameCheck = li.validate_lsp_frame(256, 128, true);
+    let f_big: li.FrameCheck = li.validate_lsp_frame(5000000, 5000000, true);
+
+    let d_warm: li.DocumentBuffer = li.DocumentBuffer {
+        doc_id: 1, version: 3, byte_len: 200, unsaved_buffer: false,
+        is_generated_projection: false, dependency_mask: 4, cached_version: 3, cached_dep_digest: 55
+    };
+    let d_edit: li.DocumentBuffer = li.DocumentBuffer {
+        doc_id: 2, version: 4, byte_len: 200, unsaved_buffer: true,
+        is_generated_projection: false, dependency_mask: 1, cached_version: 3, cached_dep_digest: 55
+    };
+    let d_proj: li.DocumentBuffer = li.DocumentBuffer {
+        doc_id: 3, version: 1, byte_len: 100, unsaved_buffer: false,
+        is_generated_projection: true, dependency_mask: 1, cached_version: 1, cached_dep_digest: 55
+    };
+
+    let p_warm: li.IncrementalPlan = li.plan_incremental_analysis(d_warm, 1, 55, 0);
+    let p_edit: li.IncrementalPlan = li.plan_incremental_analysis(d_edit, 1, 55, 3);
+
+    let q_lsp: li.SemanticQueryOutcome = li.query_semantic_intelligence(d_edit, 0, 0, 4, 99);
+    let q_write: li.SemanticQueryOutcome = li.query_semantic_intelligence(d_edit, 1, 0, 4, 99);
+    let q_stale: li.SemanticQueryOutcome = li.query_semantic_intelligence(d_edit, 0, 5, 3, 99);
+    let q_proj: li.SemanticQueryOutcome = li.query_semantic_intelligence(d_proj, 1, 5, 1, 99);
+    let q_unsup: li.SemanticQueryOutcome = li.query_semantic_intelligence(d_edit, 0, 99, 4, 99);
+
+    let ok1: bool = pos_ok.valid && pos_ok.utf16_col == 14 && pos_ok.surrogate_pair_accounted && !pos_bad.valid;
+    let ok2: bool = f_ok.valid && !f_trunc.valid && f_trunc.truncated && !f_big.valid && f_big.oversized;
+    let ok3: bool = p_warm.cache_hit && !p_warm.needs_reanalysis
+        && p_edit.needs_reanalysis && p_edit.obsolete_cancelled && p_edit.persisted_source_untouched;
+    let ok4: bool = q_lsp.admitted && li.queries_semantically_equivalent(q_lsp, q_write)
+        && !q_stale.admitted && q_stale.stale_edit_refused
+        && !q_proj.admitted && q_proj.navigated_to_authoritative_source
+        && !q_unsup.admitted;
+    let ok: bool = ok1 && ok2 && ok3 && ok4;
+
+    return from_assertion(equals_bool(true, ok, 99501));
+}

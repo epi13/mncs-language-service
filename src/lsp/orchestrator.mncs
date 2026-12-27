@@ -1,0 +1,146 @@
+mncs 0.19;
+
+// Canonical MNCS-native Language Server 13-Repository Ecosystem Orchestrator.
+//
+// Integrates mncs-language-service with ALL 12 preceding Gen-10 repositories:
+// - `mncs-control-mcp` (transport-independent mediation, Rights & Provenance)
+// - `mncs-doc`         (semantic projection, incremental invalidation, `mncs-write` map)
+// - `MNCS-Commons`     (pressure lifecycle, consumer qualification, Agent Node boundary)
+// - `RAVEL`            (adaptive selection, negative knowledge, tool-call savings)
+// - `mncs-atlas`       (semantic journal, dashboard freshness, context capsule)
+// - `mncs-doctor`      (projection health diagnosis & verified repair)
+// - `mncs-debug`       (canonical VM execution & transition-digest inspection)
+// - `mncs-vm`          (direct MNCSVM01 bytecode execution)
+// - `mncs-environment` (Rights & Provenance preflight)
+// - `mncs-fabric`      (capability-aware placement for constrained ARM64 workers)
+// - `mncs-platform`    (capability contracts)
+// - `mncs-stdlib`      (SHA-256 content identity)
+//
+// Exposes:
+// - `parse_lsp_command` (native CLI / LSP command parser)
+// - `lsp_analyze_and_serve` (standalone native ELF entry point)
+module mncs.lsp.orchestrator.v1;
+
+use mncs.lsp.intelligence.v1 as li;
+use mncs.control.orchestrator.v1 as ctrlorch;
+
+// Command codes:
+// 0=initialize, 1=did-open, 2=did-change, 3=definition,
+// 4=references, 5=hover, 6=completion, 7=code-action, 8=shutdown, 9=unknown
+record LspCommand {
+    code: u64,
+    valid: bool
+}
+
+record LspCycleOutcome {
+    frame_valid: bool,
+    utf16_surrogate_ok: bool,
+    warm_cache_hit: bool,
+    edited_obsolete_cancelled: bool,
+    stale_edit_refused: bool,
+    lsp_write_equivalent: bool,
+    projection_navigated_to_source: bool,
+    control_tui_mcp_equivalent: bool,
+    doc_atomic_replaced: bool,
+    commons_pressure_stage_final: u64,
+    ravel_tool_calls_saved: u64,
+    doctor_repair_verified: bool,
+    worker_admitted: bool,
+    debug_transition_digest: u64
+}
+
+fn parse_lsp_command(cmd: [byte; up_to 32]) -> (result: LspCommand) {
+    let w_init: [byte; up_to 32] = [105, 110, 105, 116, 105, 97, 108, 105, 122, 101];
+    let w_open: [byte; up_to 32] = [100, 105, 100, 45, 111, 112, 101, 110];
+    let w_chg: [byte; up_to 32] = [100, 105, 100, 45, 99, 104, 97, 110, 103, 101];
+    let w_def: [byte; up_to 32] = [100, 101, 102, 105, 110, 105, 116, 105, 111, 110];
+    let w_ref: [byte; up_to 32] = [114, 101, 102, 101, 114, 101, 110, 99, 101, 115];
+    let w_hov: [byte; up_to 32] = [104, 111, 118, 101, 114];
+    let w_cmp: [byte; up_to 32] = [99, 111, 109, 112, 108, 101, 116, 105, 111, 110];
+    let w_ca: [byte; up_to 32] = [99, 111, 100, 101, 45, 97, 99, 116, 105, 111, 110];
+    let w_sh: [byte; up_to 32] = [115, 104, 117, 116, 100, 111, 119, 110];
+    if cmd == w_init { return LspCommand { code: 0, valid: true }; }
+    if cmd == w_open { return LspCommand { code: 1, valid: true }; }
+    if cmd == w_chg { return LspCommand { code: 2, valid: true }; }
+    if cmd == w_def { return LspCommand { code: 3, valid: true }; }
+    if cmd == w_ref { return LspCommand { code: 4, valid: true }; }
+    if cmd == w_hov { return LspCommand { code: 5, valid: true }; }
+    if cmd == w_cmp { return LspCommand { code: 6, valid: true }; }
+    if cmd == w_ca { return LspCommand { code: 7, valid: true }; }
+    if cmd == w_sh { return LspCommand { code: 8, valid: true }; }
+    return LspCommand { code: 9, valid: false };
+}
+
+// Standalone native ELF entry point (13 params <= 16 Gen-10 parser limit).
+// Runs a complete 13-repository Language Server intelligence & ecosystem cycle:
+// 1. Validates LSP Content-Length framing and UTF-16 surrogate-pair coordinates.
+// 2. Plans incremental analysis (warm cache hit on unchanged doc + selective invalidation
+//    and obsolete cancellation on edited unsaved buffer).
+// 3. Verifies stale-edit refusal, projection-to-source navigation, and transport-independent
+//    equivalence between LSP (0) and direct native `mncs-write` (1).
+// 4. Invokes the 12-repository native Control & ecosystem pipeline (`control_mediate_and_execute`).
+fn lsp_analyze_and_serve(
+    compiler_gen: u64,
+    epoch: u64,
+    pressure_id: u64,
+    image: [byte; up_to 4096],
+    callable_hash: u64,
+    arg0: u64,
+    arg1: u64,
+    worker_presence: u64,
+    worker_caps: u64,
+    worker_mem_mib: u64,
+    requested_budget: u64,
+    remaining_budget: u64,
+    transfer_passed: bool
+) -> (result: LspCycleOutcome) {
+    // 1. LSP Content-Length framing & UTF-16 surrogate-pair position validation.
+    let fr: li.FrameCheck = li.validate_lsp_frame(512, 512, true);
+    let pos: li.PositionCheck = li.validate_utf16_position(1024, 24, 10, 2, 30);
+
+    // 2. Incremental analysis: warm cache hit vs edited doc with obsolete cancellation.
+    let d_warm: li.DocumentBuffer = li.DocumentBuffer {
+        doc_id: 1, version: 5, byte_len: 1024, unsaved_buffer: false,
+        is_generated_projection: false, dependency_mask: 4, cached_version: 5, cached_dep_digest: 777
+    };
+    let d_edit: li.DocumentBuffer = li.DocumentBuffer {
+        doc_id: 2, version: 6, byte_len: 1024, unsaved_buffer: true,
+        is_generated_projection: false, dependency_mask: 1, cached_version: 5, cached_dep_digest: 777
+    };
+    let d_proj: li.DocumentBuffer = li.DocumentBuffer {
+        doc_id: 3, version: 2, byte_len: 512, unsaved_buffer: false,
+        is_generated_projection: true, dependency_mask: 1, cached_version: 2, cached_dep_digest: 777
+    };
+    let p_warm: li.IncrementalPlan = li.plan_incremental_analysis(d_warm, 1, 777, 0);
+    let p_edit: li.IncrementalPlan = li.plan_incremental_analysis(d_edit, 1, 777, 5);
+
+    // 3. Semantic intelligence: LSP vs direct `mncs-write` equivalence, stale edit refusal,
+    //    and generated projection navigation back to authoritative source.
+    let q_lsp: li.SemanticQueryOutcome = li.query_semantic_intelligence(d_edit, 0, 0, 6, 404);
+    let q_write: li.SemanticQueryOutcome = li.query_semantic_intelligence(d_edit, 1, 0, 6, 404);
+    let q_stale: li.SemanticQueryOutcome = li.query_semantic_intelligence(d_edit, 0, 5, 5, 404);
+    let q_proj: li.SemanticQueryOutcome = li.query_semantic_intelligence(d_proj, 1, 5, 2, 404);
+
+    // 4. Execute 12-repository native Control & ecosystem pipeline.
+    let ctrl: ctrlorch.ControlInteractionOutcome = ctrlorch.control_mediate_and_execute(
+        compiler_gen, epoch, pressure_id, image, callable_hash, arg0, arg1,
+        worker_presence, worker_caps, worker_mem_mib, requested_budget, remaining_budget, transfer_passed
+    );
+
+    return LspCycleOutcome {
+        frame_valid: fr.valid,
+        utf16_surrogate_ok: pos.valid && pos.surrogate_pair_accounted && pos.utf16_col == 14,
+        warm_cache_hit: p_warm.cache_hit && !p_warm.needs_reanalysis,
+        edited_obsolete_cancelled: p_edit.needs_reanalysis && p_edit.obsolete_cancelled && p_edit.persisted_source_untouched,
+        stale_edit_refused: q_stale.stale_edit_refused && !q_stale.admitted,
+        lsp_write_equivalent: li.queries_semantically_equivalent(q_lsp, q_write),
+        projection_navigated_to_source: q_proj.navigated_to_authoritative_source && !q_proj.admitted,
+        control_tui_mcp_equivalent: ctrl.tui_mcp_equivalent,
+        doc_atomic_replaced: ctrl.doc_atomic_replaced,
+        commons_pressure_stage_final: ctrl.commons_pressure_stage_final,
+        ravel_tool_calls_saved: ctrl.ravel_tool_calls_saved,
+        doctor_repair_verified: ctrl.doctor_repair_verified,
+        worker_admitted: ctrl.worker_admitted,
+        debug_transition_digest: ctrl.debug_transition_digest
+    };
+}

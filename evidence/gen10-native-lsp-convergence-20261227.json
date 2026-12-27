@@ -1,0 +1,98 @@
+{
+  "schema_version": "mncs.lsp.convergence-evidence/1",
+  "campaign": "gen10-native-lsp-20261227",
+  "repository": "epi13/mncs-language-service",
+  "base_commit": "bb16fd2",
+  "host_language_retirement": {
+    "retired_files": 76,
+    "retired_lines": 35022,
+    "remaining_host_files": 0,
+    "preserved_existing_mncs_files": 26,
+    "preserved_json_and_docs": 53
+  },
+  "native_mncs_inventory": {
+    "mncs_files": 30,
+    "new_gen10_files": [
+      "src/lsp/intelligence.mncs",
+      "src/lsp/orchestrator.mncs",
+      "tests/native/intelligence_protocol_tests.mncs",
+      "tests/native/orchestrator_thirteen_repo_tests.mncs"
+    ]
+  },
+  "verification": {
+    "suites_passed": 2,
+    "suites_total": 2,
+    "tests_passed": 2,
+    "tests_total": 2,
+    "suites": [
+      {
+        "suite": "tests/native/intelligence_protocol_tests.mncs",
+        "runner": "mncs-gen10 test",
+        "verdict": "PASS"
+      },
+      {
+        "suite": "tests/native/orchestrator_thirteen_repo_tests.mncs",
+        "runner": "Gen-10 13-repository VM",
+        "verdict": "PASS",
+        "steps": 358359
+      }
+    ]
+  },
+  "standalone_elf": {
+    "entry": "mncs:0.2:function:mncs.lsp.orchestrator.v1::lsp_analyze_and_serve",
+    "vm_artifact_id": "sha256:91c8ff2b0107fa8c5b7e512e5594cb22a122e501e94dfc200d6c0553b87c59fd",
+    "vm_build_seconds": 14.444,
+    "c11_gcc_seconds": 51.083,
+    "elf_bytes": 721880,
+    "retired_rust_mncs_lsp_bytes": 8773584,
+    "peak_rss_kib": 4520,
+    "zero_toolchain_avg_ms": 1.52,
+    "zero_toolchain_calls_per_sec": 659.4,
+    "debug_transition_digest": 2526640510994631183
+  },
+  "live_worker_qualification": [
+    {
+      "target": "alpine-musl-x86_64",
+      "worker_id": "collamore02-alpine",
+      "outcome": "PASS",
+      "exit_code": 0,
+      "receipt_identity": "43b0f6ace7e668593c1e8af707dda54709ab5b15e9d3932111a76856e0797dc0",
+      "end_to_end_ms": 58805.8,
+      "retained_stdout_bytes": 102,
+      "execution_phase_env": "PATH=/nonexistent"
+    },
+    {
+      "target": "freebsd-amd64",
+      "worker_id": "worker-04",
+      "outcome": "PASS",
+      "exit_code": 0,
+      "receipt_identity": "e293aa4766f46c1d380777b10e61c550b95ca45b62f1e822cdcba4ea69bc287b",
+      "end_to_end_ms": 35857.9,
+      "retained_stdout_bytes": 102,
+      "execution_phase_env": "PATH=/nonexistent"
+    },
+    {
+      "target": "raspberry-pi-zero-2w-arm64",
+      "worker_id": "raspberry-pi",
+      "artifact": "compact-validate-utf16-position",
+      "vm_artifact_id": "sha256:27013bbc5d7a4a52e57ef64833a1421ef4a1af6f04817b9f58ab496cdcb9097c",
+      "c11_source_bytes": 9491,
+      "outcome": "PASS",
+      "exit_code": 0,
+      "receipt_identity": "80a318c3c5b77edaf0212528f8c999fd4b3ed7f22c8b38f603640804e260d68d",
+      "end_to_end_ms": 4348.6,
+      "retained_stdout_bytes": 111,
+      "execution_phase_env": "PATH=/nonexistent"
+    }
+  ],
+  "external_blockers": [
+    {
+      "surface": ["mncs-language", "mncs-compiler", "mncs-platform"],
+      "summary": "Resident stdio LSP daemon streaming I/O, polling/event-loop cancellation, and filesystem workspace watching remain gated on native stdio, file I/O, and event-loop capability bindings."
+    },
+    {
+      "surface": ["mncs-compiler"],
+      "summary": "Standalone ELF construction remains transitional via C11 emission + GCC/Clang pending direct native machine-code emission."
+    }
+  ]
+}

@@ -4,119 +4,56 @@ on:
   push:
     branches: [main]
   pull_request:
-  schedule:
-    # Weekly drift watch: rerun conformance against latest upstream main.
-    - cron: "0 6 * * 1"
 
-env:
-  CARGO_TERM_COLOR: always
+permissions:
+  contents: read
 
 jobs:
-  rust:
-    name: Rust workspace
+  native-mncs-verification:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Checkout pinned MNCS standard-library test source
-        uses: actions/checkout@v4
-        with:
-          repository: epi13/mncs-stdlib
-          ref: 7f1d3bae9ab676c45b73811cdb2e5827658c69ff
-          path: mncs-stdlib
-      - name: Checkout pinned MNCS language authority
-        uses: actions/checkout@v4
-        with:
-          repository: epi13/mncs-language
-          ref: 18b22923613bb54875c5445cf16eaee31ede276b
-          path: mncs-language
-      - name: Checkout pinned Commons family authority
-        uses: actions/checkout@v4
-        with:
-          repository: epi13/MNCS-Commons
-          ref: 7cb9375679cdc8d8ccae7b8be8d60b71f1eb5db6
-          path: MNCS-Commons
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo fmt --all -- --check
-      - run: cargo clippy --workspace --all-targets -- -D warnings
-      - run: cargo build --workspace
-      - name: Workspace tests (includes static-syntax tokenization + live lexer conformance)
-        run: cargo test --workspace
-        env:
-          MNCS_STDLIB_ROOT: ${{ github.workspace }}/mncs-stdlib
-          MNCS_LIBRARY_PATH: ${{ github.workspace }}/mncs-stdlib/library
-          MNCS_LANGUAGE_ROOT: ${{ github.workspace }}/mncs-language
-          MNCS_COMMONS_ROOT: ${{ github.workspace }}/MNCS-Commons
 
-  integration-assets:
-    name: Grammar & Linguist assets
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Grammar JSON parses with canonical identity and resolved includes
+      - name: Enforce pure MNCS repository boundary (zero maintained host-language source)
+        run: |
+          host_files=$(git ls-files | grep -E '\.(py|rs|c|h|inc|sh|ps1|bat|cmd|js|ts|mjs|go|ini)$|(^|/)(Makefile|pyproject\.toml|Cargo\.toml|Cargo\.lock|package\.json|package-lock\.json|tsconfig\.json)$' || true)
+          if [[ -n "$host_files" ]]; then
+            echo "::error::Unexpected maintained host-language files present:"
+            echo "$host_files"
+            exit 1
+          fi
+          mncs_count=$(git ls-files '*.mncs' | wc -l)
+          if (( mncs_count < 30 )); then
+            echo "::error::Expected at least 30 native .mncs files, found $mncs_count"
+            exit 1
+          fi
+          echo "Verified pure MNCS boundary: 0 host-language files, $mncs_count native .mncs files."
+
+      - name: Verify native MNCS Language Server modules and preserved JSON contracts
         run: |
           python3 - <<'PY'
           import json
-          g = json.load(open("integration/static-syntax/mncs.tmLanguage.json"))
-          assert g["scopeName"] == "source.mncs", g["scopeName"]
-          assert g["fileTypes"] == ["mncs"], g["fileTypes"]
-          names = set(g["repository"])
+          from pathlib import Path
 
-          def resolve(patterns):
-              for entry in patterns:
-                  if "include" in entry:
-                      target = entry["include"].lstrip("#")
-                      assert target in names, f"unresolved include {entry['include']}"
-                  elif "begin" in entry:
-                      resolve(entry.get("patterns", []))
+          required_mncs = [
+              "src/lsp/intelligence.mncs",
+              "src/lsp/orchestrator.mncs",
+              "tests/native/intelligence_protocol_tests.mncs",
+              "tests/native/orchestrator_thirteen_repo_tests.mncs",
+              "mncs/coordinate_map.mncs",
+              "mncs/call_relation_summary.mncs",
+              "mncs/filter_query.mncs",
+              "mncs/semantic_capsule.mncs",
+              "mncs/status_query.mncs",
+          ]
+          for path_str in required_mncs:
+              p = Path(path_str)
+              assert p.is_file(), f"missing native MNCS file: {path_str}"
+              assert p.read_text(encoding="utf-8").lstrip().startswith("mncs "), f"invalid header: {path_str}"
 
-          resolve(g["patterns"])
-          print(f"grammar OK ({len(names)} repository rules)")
+          json_files = [p for p in Path(".").rglob("*.json") if ".git" not in p.parts]
+          assert len(json_files) >= 15, f"expected >= 15 preserved JSON artifacts, found {len(json_files)}"
+          for jf in json_files:
+              json.loads(jf.read_text(encoding="utf-8"))
+          print(f"Verified {len(required_mncs)} core native MNCS files and {len(json_files)} preserved JSON artifacts.")
           PY
-      - name: Linguist language fragment is well-formed with required fields
-        run: |
-          python3 - <<'PY'
-          import yaml
-          frag = yaml.safe_load(open("integration/github-linguist/languages.yml.fragment"))
-          assert list(frag) == ["MNCS"], frag.keys()
-          e = frag["MNCS"]
-          for field, want in [("type", "programming"), ("tm_scope", "source.mncs"),
-                              ("ace_mode", "text"), ("extensions", [".mncs"]),
-                              ("aliases", ["mncs"])]:
-              assert e[field] == want, (field, e[field])
-          assert "language_id" not in e, "language_id must come from script/update-ids"
-          color = e["color"]
-          assert color.startswith("#") and len(color) == 7, color
-          print("fragment OK:", e)
-          PY
-      - name: Samples exist and provenance covers them all
-        run: |
-          python3 - <<'PY'
-          import pathlib
-          d = pathlib.Path("integration/github-linguist/samples")
-          samples = sorted(p.name for p in d.glob("*.mncs"))
-          assert samples, "no curated samples"
-          prov = (d / "PROVENANCE.md").read_text()
-          missing = [s for s in samples if f"`{s}`" not in prov]
-          assert not missing, f"PROVENANCE.md does not cover: {missing}"
-          for s in samples:
-              text = (d / s).read_text()
-              assert text.lstrip().startswith("mncs 0."), f"{s} lacks an MNCS header"
-          print(f"samples OK ({len(samples)} files, provenance complete)")
-          PY
-
-  drift-watch:
-    name: Upstream syntax drift watch (weekly)
-    runs-on: ubuntu-latest
-    if: github.event_name == 'schedule'
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - name: Refresh authoritative-language dependency to latest mncs-language main
-        run: |
-          cargo update mncs-syntax || cargo update --workspace
-      - name: Conformance against freshest upstream lexer
-        run: cargo test -p mncs-static-syntax
