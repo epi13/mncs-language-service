@@ -1,19 +1,37 @@
 {
   "schema_version": "mncs-family.repository-manifest/v0alpha1",
   "repository": "mncs-language-service",
-  "revision": 8,
+  "revision": 9,
   "manifest_location": "in-repository",
-  "authority": {"note": "Language Service owns resident query/protocol projections and bounded family context; mncs-language owns language semantics and Commons owns family architecture/pressure facts."},
+  "authority": {
+    "note": "Language Service owns resident query/protocol projections and bounded family context; mncs-language owns language semantics and Commons owns family architecture/pressure facts."
+  },
   "organization": {
     "layout": "mncs.repository-layout/1",
     "surfaces": [
-      {"path": "crates/service-core/", "class": "canonical", "authority": "mncs-language-service", "classification": {"authority": "canonical", "lifecycle": "active", "boundary_kind": "none", "semantic_role": "canonical-semantic"}},
-      {"path": "crates/lsp/", "class": "host-boundary", "note": "LSP transport adapter.", "classification": {"authority": "none", "lifecycle": "active", "boundary_kind": "protocol", "semantic_role": "platform-adapter"}},
-      {"path": "crates/mcp/", "class": "host-boundary", "note": "MCP transport adapter.", "classification": {"authority": "none", "lifecycle": "active", "boundary_kind": "protocol", "semantic_role": "platform-adapter"}},
-      {"path": "crates/service-core/src/family_context.rs", "class": "canonical", "note": "Bounded family preflight composition; source facts remain externally owned.", "classification": {"authority": "canonical", "lifecycle": "active", "boundary_kind": "protocol", "semantic_role": "canonical-semantic"}},
-      {"path": "crates/service-core/src/ambient.rs", "class": "canonical", "note": "Ambient observation boundary: resident status projection and measured capsule assembly; admission policy stays in MNCS.", "classification": {"authority": "canonical", "lifecycle": "active", "boundary_kind": "protocol", "semantic_role": "canonical-semantic"}},
-      {"path": "mncs/semantic_capsule.mncs", "class": "canonical", "authority": "mncs-language-service", "note": "Native capsule admission policy: relevance classification, budgets, overflow, completeness.", "classification": {"authority": "canonical", "lifecycle": "active", "boundary_kind": "none", "semantic_role": "canonical-semantic"}},
-      {"path": "tools/", "class": "host-boundary", "note": "Provider-owned resident lifecycle transport (status/ensure/stop/poll/capsule/query); no semantic policy.", "classification": {"authority": "none", "lifecycle": "active", "boundary_kind": "protocol", "semantic_role": "platform-adapter"}}
+      {
+        "path": "src/lsp/",
+        "class": "canonical",
+        "authority": "mncs-language-service",
+        "classification": {
+          "authority": "canonical",
+          "lifecycle": "active",
+          "boundary_kind": "none",
+          "semantic_role": "canonical-semantic"
+        }
+      },
+      {
+        "path": "mncs/semantic_capsule.mncs",
+        "class": "canonical",
+        "authority": "mncs-language-service",
+        "note": "Native capsule admission policy: relevance classification, budgets, overflow, completeness.",
+        "classification": {
+          "authority": "canonical",
+          "lifecycle": "active",
+          "boundary_kind": "none",
+          "semantic_role": "canonical-semantic"
+        }
+      }
     ]
   },
   "verification": {
@@ -22,26 +40,208 @@
   },
   "contracts": {
     "provides": [
-      {"contract": "language-tooling", "version": "1", "kind": "lsp-mcp-service", "stability": "experimental", "fingerprint_sources": ["crates/service-core/", "crates/lsp/", "crates/mcp/", "mncs/call_relation_summary.mncs"]},
-      {"contract": "family-agent-context", "version": "2", "kind": "bounded-authoritative-projection", "stability": "experimental", "fingerprint_sources": ["crates/service-core/src/family_context.rs", "docs/family-agent-context.md"]},
-      {"contract": "resident-status", "version": "1", "kind": "resident-lifecycle-probe", "stability": "experimental", "effects": ["read"], "fingerprint_sources": ["tools/mnls_provider.py", "crates/service-core/src/ambient.rs"], "invocation": {"kind": "python", "path": "tools/mnls_provider.py", "fixed_argv": ["status"], "toolchains": {"MNCS_LANGUAGE_ROOT": {"repository": "mncs-language", "path": "."}, "MNCS_STDLIB_ROOT": {"repository": "mncs-stdlib", "path": "."}, "MNCS_LIBRARY_PATH": {"repository": "mncs-stdlib", "path": "library"}}}},
-      {"contract": "resident-reconcile", "version": "1", "kind": "resident-lifecycle-recovery", "stability": "experimental", "effects": ["execute"], "fingerprint_sources": ["tools/mnls_provider.py"], "invocation": {"kind": "python", "path": "tools/mnls_provider.py", "fixed_argv": ["ensure"], "toolchains": {"MNCS_LANGUAGE_ROOT": {"repository": "mncs-language", "path": "."}, "MNCS_STDLIB_ROOT": {"repository": "mncs-stdlib", "path": "."}, "MNCS_LIBRARY_PATH": {"repository": "mncs-stdlib", "path": "library"}}}},
-      {"contract": "semantic-poll", "version": "1", "kind": "resident-event-resume", "stability": "experimental", "effects": ["read"], "fingerprint_sources": ["tools/mnls_provider.py", "crates/service-core/src/events.rs"], "invocation": {"kind": "python", "path": "tools/mnls_provider.py", "fixed_argv": ["poll"], "toolchains": {"MNCS_LANGUAGE_ROOT": {"repository": "mncs-language", "path": "."}, "MNCS_STDLIB_ROOT": {"repository": "mncs-stdlib", "path": "."}, "MNCS_LIBRARY_PATH": {"repository": "mncs-stdlib", "path": "library"}}}},
-      {"contract": "semantic-capsule", "version": "1", "kind": "bounded-semantic-projection", "stability": "experimental", "effects": ["read"], "fingerprint_sources": ["tools/mnls_provider.py", "crates/service-core/src/ambient.rs", "mncs/semantic_capsule.mncs"], "invocation": {"kind": "python", "path": "tools/mnls_provider.py", "fixed_argv": ["capsule"], "toolchains": {"MNCS_LANGUAGE_ROOT": {"repository": "mncs-language", "path": "."}, "MNCS_STDLIB_ROOT": {"repository": "mncs-stdlib", "path": "."}, "MNCS_LIBRARY_PATH": {"repository": "mncs-stdlib", "path": "library"}}}},
-      {"contract": "semantic-query", "version": "1", "kind": "bounded-resident-query", "stability": "experimental", "effects": ["read"], "fingerprint_sources": ["tools/mnls_provider.py", "crates/service-core/src/client.rs"], "invocation": {"kind": "python", "path": "tools/mnls_provider.py", "fixed_argv": ["query"], "toolchains": {"MNCS_LANGUAGE_ROOT": {"repository": "mncs-language", "path": "."}, "MNCS_STDLIB_ROOT": {"repository": "mncs-stdlib", "path": "."}, "MNCS_LIBRARY_PATH": {"repository": "mncs-stdlib", "path": "library"}}}}
+      {
+        "contract": "language-tooling",
+        "version": "1",
+        "kind": "bounded-native-call",
+        "stability": "experimental",
+        "fingerprint_sources": [
+          "src/lsp/orchestrator.mncs",
+          "applications/",
+          "bin/mncs-language-service"
+        ],
+        "invocation": {
+          "kind": "executable",
+          "path": "bin/mncs-language-service",
+          "fixed_argv": [
+            "analyze"
+          ]
+        }
+      },
+      {
+        "contract": "context-identities",
+        "version": "1",
+        "kind": "bounded-native-call",
+        "stability": "experimental",
+        "fingerprint_sources": [
+          "src/lsp/context.mncs",
+          "applications/",
+          "bin/mncs-language-service"
+        ],
+        "invocation": {
+          "kind": "executable",
+          "path": "bin/mncs-language-service",
+          "fixed_argv": [
+            "context"
+          ]
+        }
+      },
+      {
+        "contract": "semantic-query",
+        "version": "1",
+        "kind": "bounded-native-call",
+        "stability": "experimental",
+        "fingerprint_sources": [
+          "src/lsp/intelligence.mncs",
+          "applications/",
+          "bin/mncs-language-service"
+        ],
+        "invocation": {
+          "kind": "executable",
+          "path": "bin/mncs-language-service",
+          "fixed_argv": [
+            "query"
+          ]
+        }
+      },
+      {
+        "contract": "semantic-capsule",
+        "version": "1",
+        "kind": "bounded-native-call",
+        "stability": "experimental",
+        "fingerprint_sources": [
+          "mncs/semantic_capsule.mncs",
+          "applications/",
+          "bin/mncs-language-service"
+        ],
+        "invocation": {
+          "kind": "executable",
+          "path": "bin/mncs-language-service",
+          "fixed_argv": [
+            "capsule"
+          ]
+        }
+      },
+      {
+        "contract": "frame-validation",
+        "version": "1",
+        "kind": "bounded-native-call",
+        "stability": "experimental",
+        "fingerprint_sources": [
+          "src/lsp/intelligence.mncs",
+          "applications/",
+          "bin/mncs-language-service"
+        ],
+        "invocation": {
+          "kind": "executable",
+          "path": "bin/mncs-language-service",
+          "fixed_argv": [
+            "frame"
+          ]
+        }
+      }
     ],
     "consumes": [
-      {"contract": "mncs-language.semantic-identity", "envelope": {"op": "any"}, "required": true, "evidence_refs": ["README.md"]},
-      {"contract": "mncs-language.capability-index", "envelope": {"op": "any"}, "required": true},
-      {"contract": "mncs-commons.family-architecture", "envelope": {"op": "any"}, "required": true},
-      {"contract": "mncs-commons.pressure-registry", "envelope": {"op": "any"}, "required": false}
+      {
+        "contract": "mncs-language.semantic-identity",
+        "envelope": {
+          "op": "any"
+        },
+        "required": true,
+        "evidence_refs": [
+          "README.md"
+        ]
+      },
+      {
+        "contract": "mncs-language.capability-index",
+        "envelope": {
+          "op": "any"
+        },
+        "required": true
+      },
+      {
+        "contract": "mncs-commons.family-architecture",
+        "envelope": {
+          "op": "any"
+        },
+        "required": true
+      },
+      {
+        "contract": "mncs-commons.pressure-registry",
+        "envelope": {
+          "op": "any"
+        },
+        "required": false
+      }
     ],
     "tests": [
-      {"test": "language-service-tests", "covers": ["language-tooling"], "obligation": "self", "command": {"argv": ["cargo", "test", "--workspace"], "toolchains": {"MNCS_STDLIB_ROOT": {"repository": "mncs-stdlib", "path": "."}, "MNCS_LIBRARY_PATH": {"repository": "mncs-stdlib", "path": "library"}, "MNCS_LANGUAGE_ROOT": {"repository": "mncs-language", "path": "."}, "MNCS_COMMONS_ROOT": {"repository": "mncs-commons", "path": "."}}, "timeout_seconds": 600}},
-      {"test": "provider-tests", "covers": ["resident-status", "resident-reconcile", "semantic-poll", "semantic-capsule", "semantic-query"], "obligation": "self", "command": {"argv": ["python3", "tools/test_mnls_provider.py"], "timeout_seconds": 600, "toolchains": {"MNCS_STDLIB_ROOT": {"repository": "mncs-stdlib", "path": "."}, "MNCS_LIBRARY_PATH": {"repository": "mncs-stdlib", "path": "library"}}}}
+      {
+        "test": "context-tests",
+        "covers": [
+          "context-identities"
+        ],
+        "obligation": "self",
+        "command": {
+          "argv": [
+            "bin/mncs-language-service",
+            "context-tests",
+            "--step-budget",
+            "128000000",
+            "--format",
+            "json"
+          ],
+          "timeout_seconds": 900
+        }
+      },
+      {
+        "test": "intelligence-protocol-tests",
+        "covers": [
+          "semantic-query",
+          "frame-validation"
+        ],
+        "obligation": "self",
+        "command": {
+          "argv": [
+            "bin/mncs-language-service",
+            "intelligence-protocol-tests",
+            "--step-budget",
+            "128000000",
+            "--format",
+            "json"
+          ],
+          "timeout_seconds": 900
+        }
+      },
+      {
+        "test": "orchestrator-thirteen-repo-tests",
+        "covers": [
+          "language-tooling"
+        ],
+        "obligation": "self",
+        "command": {
+          "argv": [
+            "bin/mncs-language-service",
+            "orchestrator-thirteen-repo-tests",
+            "--step-budget",
+            "128000000",
+            "--format",
+            "json"
+          ],
+          "timeout_seconds": 900
+        }
+      },
+      {
+        "test": "frame",
+        "covers": [
+          "frame-validation"
+        ],
+        "obligation": "self",
+        "command": {
+          "argv": [
+            "bin/mncs-language-service",
+            "frame",
+            "--args",
+            "tests/truncated-frame.json"
+          ],
+          "timeout_seconds": 900
+        }
+      }
     ]
-  }
-,
+  },
   "projection_inventory": ".mncs/projections.json",
-  "structure_profile": {"repository": "machine-native-complexity-development-specification", "path": "profiles/semantic-project.json", "identity": "sha256:259e41ea542e7a1400f1471b0316de4fafc888d6f953c8e91165ff2cfe1e78cb"}
+  "structure_profile": {
+    "repository": "machine-native-complexity-development-specification",
+    "path": "profiles/semantic-project.json",
+    "identity": "sha256:259e41ea542e7a1400f1471b0316de4fafc888d6f953c8e91165ff2cfe1e78cb"
+  }
 }

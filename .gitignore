@@ -1,3 +1,5 @@
 /target
 /.mncs/mnls-language-service.checkpoint.json
 /.mncs/mnls-language-service.log
+
+/.worktrees/

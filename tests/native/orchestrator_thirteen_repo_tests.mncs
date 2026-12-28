@@ -7,6 +7,8 @@ use mncs.test.suite;
 use mncs.vm.dag.v1 as dag;
 use mncs.vm.session.v1 as vm_sess;
 use mncs.lsp.orchestrator.v1 as lspo;
+use mncs.doctor.orchestrator.v1 as doctor;
+use mncs.doctor.projection_health.v1 as proj;
 
 fn put_u16(buf: [byte; 160], off: u64, v: u64) -> (result: [byte; 160]) {
     let b0: [byte; 160] = replace(buf, off, (v & 255) as byte);
@@ -100,14 +102,36 @@ test lsp_cli_and_thirteen_repo_intelligence_cycle() -> (result: TestResult) {
         && out.stale_edit_refused
         && out.lsp_write_equivalent
         && out.projection_navigated_to_source;
+    // Atlas supplies no observed post-repair projection. The cycle must stop short of resolution.
     let ok3: bool = out.control_tui_mcp_equivalent
-        && out.doc_atomic_replaced
-        && out.commons_pressure_stage_final == 6
-        && out.ravel_tool_calls_saved == 4
-        && out.doctor_repair_verified
+        && !out.doc_atomic_replaced
+        && out.commons_pressure_stage_final == 5
+        && out.ravel_tool_calls_saved == 3
+        && !out.doctor_repair_verified
         && out.worker_admitted
         && out.debug_transition_digest == 2526640510994631183;
     let ok: bool = ok1 && ok2 && ok3;
 
     return from_assertion(equals_bool(true, ok, 99502));
+}
+
+test observed_repair_verifies_with_the_same_vm_image() -> (result: TestResult) {
+    let image: [byte; 160] = build_valid_mncsvm01_image();
+    let before: proj.ProjectionState = proj.ProjectionState {
+        projection_present: true, structure_provider_bound: false,
+        source_epoch: 5, projection_epoch: 4, source_digest_hash: 999,
+        projected_digest_hash: 888, docs_in_sync: false
+    };
+    let evidence: proj.ProjectionEvidence = proj.ProjectionEvidence {
+        applied: true, observed: true, after: proj.ProjectionState {
+            ..before, structure_provider_bound: true, projection_epoch: 5,
+            projected_digest_hash: 999, docs_in_sync: true }
+    };
+    let out: doctor.DoctorWorkflowOutcome = doctor.evaluate_projection_evidence(
+        true, true, before, evidence, image[0..160],
+        vm_sess.fnv1a_bytes([102, 105, 116, 115]), 128, 256, false);
+    return from_assertion(equals_bool(true,
+        out.healthy_after && out.repair_verified && out.repair_applied
+        && out.lifecycle_stage == 12 && out.debug_matches_unobserved
+        && out.debug_transition_digest == 2526640510994631183, 99503));
 }

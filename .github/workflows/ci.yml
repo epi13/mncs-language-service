@@ -1,59 +1,187 @@
-name: CI
-
+name: Native language-service
 on:
   push:
-    branches: [main]
+    branches: [main, 'native/phase1-language-service-*']
   pull_request:
-
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
-
 jobs:
-  native-mncs-verification:
-    runs-on: ubuntu-latest
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-26.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    env:
+      MNCS_NATIVE_APPLICATION_CACHE_DIR: ${{ github.workspace }}/compiler-cache
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Enforce pure MNCS repository boundary (zero maintained host-language source)
+      - uses: actions/checkout@v6
+        with:
+          path: mncs-language-service
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: epi13/mncs-stdlib
+          ref: f04c01fb8b7729b1fd00b4419b462c411f2c4413
+          path: mncs-stdlib
+          sparse-checkout: library
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: epi13/mncs-language
+          ref: f06513c35583ab74258b360ca4a903d9b487f14f
+          path: bootstrap
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: epi13/mncs-compiler
+          ref: 9ccfdb1917e0ae05fdb7394cf05e5e25cd3d6bf4
+          path: compiler
+          sparse-checkout: bootstrap/gen10
+          persist-credentials: false
+      - name: Apply Compiler updates including drive-letter library resolution
+        working-directory: bootstrap
+        shell: bash
         run: |
-          host_files=$(git ls-files | grep -E '\.(py|rs|c|h|inc|sh|ps1|bat|cmd|js|ts|mjs|go|ini)$|(^|/)(Makefile|pyproject\.toml|Cargo\.toml|Cargo\.lock|package\.json|package-lock\.json|tsconfig\.json)$' || true)
-          if [[ -n "$host_files" ]]; then
-            echo "::error::Unexpected maintained host-language files present:"
-            echo "$host_files"
-            exit 1
-          fi
-          mncs_count=$(git ls-files '*.mncs' | wc -l)
-          if (( mncs_count < 30 )); then
-            echo "::error::Expected at least 30 native .mncs files, found $mncs_count"
-            exit 1
-          fi
-          echo "Verified pure MNCS boundary: 0 host-language files, $mncs_count native .mncs files."
-
-      - name: Verify native MNCS Language Server modules and preserved JSON contracts
+          for patch in windows-publication owned-admission paged-observation application-stdin static-proofs native-call-files native-cache-lock inventory-closure test-receipt; do
+            git apply --cached "../compiler/bootstrap/gen10/$patch.patch"
+          done
+          git checkout-index -f -a
+      - uses: actions/checkout@v6
+        with:
+          repository: epi13/mncs-test
+          ref: 201ebfdb0b837125c7ed582daba7f9ea0a3999f6
+          path: mncs-test
+          sparse-checkout: native
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: epi13/mncs-control-mcp
+          ref: 910c2ffafa9b0d083bb23038deb81663adcaecdc
+          path: mncs-control-mcp
+          sparse-checkout: src/control
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: epi13/mncs-doc
+          ref: 7d2b57a63577c07d03366e4fa9794f7578d49cbe
+          path: mncs-doc
+          sparse-checkout: native/mncs/doc
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: epi13/MNCS-Commons
+          ref: 5136e1231bbd67f3c3614fa235f9d96a22d22dd1
+          path: MNCS-Commons
+          sparse-checkout: src/commons
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: epi13/RAVEL
+          ref: 224e0ca077fef256f5c015ca3db85979901c874c
+          path: RAVEL
+          sparse-checkout: src/ravel
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: epi13/mncs-atlas
+          ref: 7927deaf3f149ca2ef168517ad7582f24b105380
+          path: mncs-atlas
+          sparse-checkout: src/atlas
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: epi13/mncs-doctor
+          ref: 4a45fedec9a8cd3a9840ce61415dece64bb94554
+          path: mncs-doctor
+          sparse-checkout: src/doctor
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: epi13/mncs-debug
+          ref: 2cd0651a283621db6b81b68d8dbaba3f89f88d32
+          path: mncs-debug
+          sparse-checkout: src/debug
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: epi13/mncs-environment
+          ref: 2bd40598f3414686bc57e7c988723ec36152b4aa
+          path: mncs-environment
+          sparse-checkout: src/environment
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: epi13/mncs-vm
+          ref: e7a2a73ca72a528742df7a70731a04d117fb529a
+          path: mncs-vm
+          sparse-checkout: src/vm
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: epi13/mncs-fabric
+          ref: 78e051cd1c06164e9eed6811890f1010e7128c0f
+          path: mncs-fabric
+          sparse-checkout: src/fabric
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: epi13/mncs-platform
+          ref: 13425a6dbfd361b92ba5eeb639122d753870c476
+          path: mncs-platform
+          sparse-checkout: src/platform
+          persist-credentials: false
+      - name: Build Gen-10
+        working-directory: bootstrap
+        run: cargo build --locked --release -p mncs-cli
+      - name: Verify native language-service
+        shell: bash
+        working-directory: mncs-language-service
         run: |
-          python3 - <<'PY'
-          import json
-          from pathlib import Path
-
-          required_mncs = [
-              "src/lsp/intelligence.mncs",
-              "src/lsp/orchestrator.mncs",
-              "tests/native/intelligence_protocol_tests.mncs",
-              "tests/native/orchestrator_thirteen_repo_tests.mncs",
-              "mncs/coordinate_map.mncs",
-              "mncs/call_relation_summary.mncs",
-              "mncs/filter_query.mncs",
-              "mncs/semantic_capsule.mncs",
-              "mncs/status_query.mncs",
-          ]
-          for path_str in required_mncs:
-              p = Path(path_str)
-              assert p.is_file(), f"missing native MNCS file: {path_str}"
-              assert p.read_text(encoding="utf-8").lstrip().startswith("mncs "), f"invalid header: {path_str}"
-
-          json_files = [p for p in Path(".").rglob("*.json") if ".git" not in p.parts]
-          assert len(json_files) >= 15, f"expected >= 15 preserved JSON artifacts, found {len(json_files)}"
-          for jf in json_files:
-              json.loads(jf.read_text(encoding="utf-8"))
-          print(f"Verified {len(required_mncs)} core native MNCS files and {len(json_files)} preserved JSON artifacts.")
-          PY
+          cli=../bootstrap/target/release/mncs
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            ln -s mncs ../bootstrap/target/release/mncs-gen10
+            export PATH="$PWD/../bootstrap/target/release:$PATH"
+            runner=()
+          else
+            runner=("$cli" run-launcher)
+          fi
+          test -z "$(git ls-files | grep -E '\.(py|rs|c|h|inc|sh|ps1|bat|cmd|js|ts|mjs|go|ini)$|(^|/)(Makefile|pyproject\.toml|Cargo\.toml|Cargo\.lock|package\.json|package-lock\.json|tsconfig\.json)
+          mkdir -p target/receipts
+          if "${runner[@]}" bin/mncs-language-service unknown; then exit 1; fi
+          while read -ra cmd; do
+            echo "${cmd[1]}"
+            "${runner[@]}" "${cmd[@]}" </dev/null > "target/receipts/${cmd[1]}.json"
+          done < <(jq -r '.contracts.tests[].command.argv|@tsv' .mncs/project.json | tr -d '\r')
+          jq -se 'length==3 and ([.[].summary.passed]|add)==5 and all(.[]; .verdict=="PASS" and .execution.fallback==false and .execution.host_subprocesses==0 and .summary.passed==.selection.available_test_count)' target/receipts/*-tests.json
+          jq -e '.status=="returned" and (.call.returned[0].record.fields | map({key:.[0],value:.[1]}) | from_entries | .truncated.boolean.value==true and .valid.boolean.value==false and .content_length.integer.value==256)' target/receipts/frame.json
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: language-service-${{ matrix.os }}
+          path: mncs-language-service/target/receipts/*.json
+          if-no-files-found: error
+EOF || true)"
+          test "$(git ls-files '*.mncs' | wc -l)" -ge 30
+          for file in src/lsp/{intelligence,orchestrator,context}.mncs tests/native/{intelligence_protocol,orchestrator_thirteen_repo,context}_tests.mncs mncs/{coordinate_map,call_relation_summary,filter_query,semantic_capsule,status_query}.mncs; do
+            grep -Eq '^mncs ' "$file"
+          done
+          test "$(git ls-files '*.json' | wc -l)" -ge 15
+          git ls-files -z '*.json' | xargs -0 -n1 jq -se 'length==1'
+          mkdir -p target/receipts
+          if "${runner[@]}" bin/mncs-language-service unknown; then exit 1; fi
+          while read -ra cmd; do
+            echo "${cmd[1]}"
+            "${runner[@]}" "${cmd[@]}" </dev/null > "target/receipts/${cmd[1]}.json"
+          done < <(jq -r '.contracts.tests[].command.argv|@tsv' .mncs/project.json | tr -d '\r')
+          jq -se 'length==3 and ([.[].summary.passed]|add)==5 and all(.[]; .verdict=="PASS" and .execution.fallback==false and .execution.host_subprocesses==0 and .summary.passed==.selection.available_test_count)' target/receipts/*-tests.json
+          jq -e '.status=="returned" and (.call.returned[0].record.fields | map({key:.[0],value:.[1]}) | from_entries | .truncated.boolean.value==true and .valid.boolean.value==false and .content_length.integer.value==256)' target/receipts/frame.json
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: language-service-${{ matrix.os }}
+          path: mncs-language-service/target/receipts/*.json
+          if-no-files-found: error

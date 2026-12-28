@@ -1,0 +1,26 @@
+mncs 0.19;
+module mncs.lsp.tests.context;
+use mncs.test.assertions;
+use mncs.test.suite;
+use mncs.lsp.context.v1 as ctx;
+
+test bounded_identities_preserve_unknowns() -> (result: TestResult) {
+    let fresh: ctx.Context = ctx.project([1;32],[2;32],[3;32],[4;32],true,1);
+    let stale: ctx.Context = ctx.project([1;32],[2;32],[3;32],[4;32],false,1);
+    let missing: ctx.Context = ctx.project([1;32],[0;32],[3;32],[4;32],true,1);
+    return from_assertion(equals_bool(true, fresh.identities_complete && fresh.ordinary
+        && fresh.repository[0] == 1 && fresh.language[0] == 2
+        && fresh.commons[0] == 3 && fresh.inventory[0] == 4
+        && !stale.identities_complete && !stale.ordinary
+        && !missing.identities_complete && !missing.ordinary, 99504));
+}
+
+test negative_knowledge_excludes_nonordinary_paths() -> (result: TestResult) {
+    let migration: ctx.Context = ctx.project([1;32],[2;32],[3;32],[4;32],true,2);
+    let reference: ctx.Context = ctx.project([1;32],[2;32],[3;32],[4;32],true,3);
+    let unknown: ctx.Context = ctx.project([1;32],[2;32],[3;32],[4;32],true,99);
+    return from_assertion(equals_bool(true,
+        migration.migration_only && !migration.ordinary && !migration.reference_only
+        && reference.reference_only && !reference.ordinary && !reference.migration_only
+        && !unknown.ordinary && !unknown.reference_only && !unknown.migration_only, 99505));
+}

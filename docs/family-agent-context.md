@@ -1,5 +1,6 @@
 # Bounded family agent context
 
+> The native context route projects supplied identities and lifecycle only. The full response below is the historical protocol contract.
 `family_agent_context` is the family entry query for an agent entering an MNCS
 repository. It is a read-only composition surface owned by
 `mncs-language-service`; it does not make the service a second owner of

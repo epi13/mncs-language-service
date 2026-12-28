@@ -1,0 +1,17 @@
+[
+  {
+    "integer": {
+      "value": 256
+    }
+  },
+  {
+    "integer": {
+      "value": 128
+    }
+  },
+  {
+    "boolean": {
+      "value": true
+    }
+  }
+]

@@ -1,9 +1,11 @@
 {
   "schema_version": "mncs.project-intent/1",
-  "purpose": "MNCS Language Service is the resident semantic layer for editors and agents over MNCS workspaces: one resident host compiles sources through mncs-language and serves diagnostics, navigation, and bounded semantic queries through LSP, MCP, and MNCS-native kernels.",
+  "purpose": "Native language intelligence, bounded context identities and protocol checks for MNCS editors and agents.",
   "entry": [
-    "cargo test --workspace",
-    "MNLS_WORKSPACE_ROOT=/path/to/mncs/workspace cargo run -p mncs-lsp"
+    "bin/mncs-language-service context-tests --step-budget 128000000 --format json",
+    "bin/mncs-language-service intelligence-protocol-tests --step-budget 128000000 --format json",
+    "bin/mncs-language-service orchestrator-thirteen-repo-tests --step-budget 128000000 --format json",
+    "bin/mncs-language-service frame --args tests/truncated-frame.json"
   ],
   "milestones": [
     {

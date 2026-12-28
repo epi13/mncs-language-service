@@ -1,0 +1,11 @@
+{
+  "schema_version": "mncs.native-application/1",
+  "application_identity": "mncs.language_service.launcher",
+  "source": "launcher.mncs",
+  "module": "language_service.launcher",
+  "entry_function": "main",
+  "profile": "0.19",
+  "libraries": ["../../mncs-stdlib/library"],
+  "environment_keys": [],
+  "required_capabilities": []
+}
