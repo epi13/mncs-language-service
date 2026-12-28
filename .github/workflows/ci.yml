@@ -149,22 +149,7 @@ jobs:
           else
             runner=("$cli" run-launcher)
           fi
-          test -z "$(git ls-files | grep -E '\.(py|rs|c|h|inc|sh|ps1|bat|cmd|js|ts|mjs|go|ini)$|(^|/)(Makefile|pyproject\.toml|Cargo\.toml|Cargo\.lock|package\.json|package-lock\.json|tsconfig\.json)
-          mkdir -p target/receipts
-          if "${runner[@]}" bin/mncs-language-service unknown; then exit 1; fi
-          while read -ra cmd; do
-            echo "${cmd[1]}"
-            "${runner[@]}" "${cmd[@]}" </dev/null > "target/receipts/${cmd[1]}.json"
-          done < <(jq -r '.contracts.tests[].command.argv|@tsv' .mncs/project.json | tr -d '\r')
-          jq -se 'length==3 and ([.[].summary.passed]|add)==5 and all(.[]; .verdict=="PASS" and .execution.fallback==false and .execution.host_subprocesses==0 and .summary.passed==.selection.available_test_count)' target/receipts/*-tests.json
-          jq -e '.status=="returned" and (.call.returned[0].record.fields | map({key:.[0],value:.[1]}) | from_entries | .truncated.boolean.value==true and .valid.boolean.value==false and .content_length.integer.value==256)' target/receipts/frame.json
-      - uses: actions/upload-artifact@v7.0.2
-        if: always()
-        with:
-          name: language-service-${{ matrix.os }}
-          path: mncs-language-service/target/receipts/*.json
-          if-no-files-found: error
-EOF || true)"
+          test -z "$(git ls-files | grep -E '\.(py|rs|c|h|inc|sh|ps1|bat|cmd|js|ts|mjs|go|ini)$|(^|/)(Makefile|pyproject\.toml|Cargo\.toml|Cargo\.lock|package\.json|package-lock\.json|tsconfig\.json)$' || true)"
           test "$(git ls-files '*.mncs' | wc -l)" -ge 30
           for file in src/lsp/{intelligence,orchestrator,context}.mncs tests/native/{intelligence_protocol,orchestrator_thirteen_repo,context}_tests.mncs mncs/{coordinate_map,call_relation_summary,filter_query,semantic_capsule,status_query}.mncs; do
             grep -Eq '^mncs ' "$file"
