@@ -162,7 +162,7 @@ jobs:
             echo "${cmd[1]}"
             "${runner[@]}" "${cmd[@]}" </dev/null > "target/receipts/${cmd[1]}.json"
           done < <(jq -r '.contracts.tests[].command.argv|@tsv' .mncs/project.json | tr -d '\r')
-          jq -se 'length==3 and ([.[].summary.passed]|add)==5 and all(.[]; .verdict=="PASS" and .execution.fallback==false and .execution.host_subprocesses==0 and .summary.passed==.selection.available_test_count)' target/receipts/*-tests.json
+          jq -se 'length==3 and ([.[].summary.passed]|add)==6 and all(.[]; .verdict=="PASS" and .execution.fallback==false and .execution.host_subprocesses==0 and .summary.passed==.selection.available_test_count)' target/receipts/*-tests.json
           jq -e '.status=="returned" and (.call.returned[0].record.fields | map({key:.[0],value:.[1]}) | from_entries | .truncated.boolean.value==true and .valid.boolean.value==false and .content_length.integer.value==256)' target/receipts/frame.json
       - uses: actions/upload-artifact@v7.0.2
         if: always()

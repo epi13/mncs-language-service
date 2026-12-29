@@ -41,3 +41,13 @@ compared byte-for-byte with independent compiler invocations.
 This optional deployment does not implement a general editor socket, unsaved
 buffers, dependency closure discovery, semantic reference search or automatic
 Environment consumption. Imported modules require separate observation.
+
+## Authenticated observations
+
+The native context observation function compares caller-observed and published
+compiler inventories and a selected direct input. A missing identity cannot
+authorize reuse. The Control transport projects up to eight names and reports
+the number omitted, the observed source identity and diagnostic codes.
+The joined native policy uses Environment projection freshness. These are
+source declarations only. A dependency can require a new semantic analysis
+even after its own declaration inventory is refreshed.

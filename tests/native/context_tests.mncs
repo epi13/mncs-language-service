@@ -24,3 +24,14 @@ test negative_knowledge_excludes_nonordinary_paths() -> (result: TestResult) {
         && reference.reference_only && !reference.ordinary && !reference.migration_only
         && !unknown.ordinary && !unknown.reference_only && !unknown.migration_only, 99505));
 }
+
+test exact_source_and_input_closure() -> (result: TestResult) {
+    let good: ctx.Observation = ctx.observation([1;32],[1;32],[2;32],[2;32],true,11);
+    let edit: ctx.Observation = ctx.observation([1;32],[3;32],[2;32],[2;32],true,11);
+    let dep: ctx.Observation = ctx.observation([1;32],[1;32],[2;32],[3;32],true,11);
+    let unknown: ctx.Observation = ctx.observation([1;32],[0;32],[2;32],[2;32],true,0);
+    return from_assertion(equals_bool(true, good.usable && good.shown == 8 && good.omitted == 3
+        && edit.changed && edit.shown == 0 && edit.omitted == 11
+        && dep.changed && !dep.usable && !unknown.complete && !unknown.usable
+        && !ctx.observation([1;32],[1;32],[2;32],[2;32],false,1).usable,99506));
+}

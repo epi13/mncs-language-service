@@ -28,3 +28,24 @@ fn project(repository: [byte; 32], language: [byte; 32], commons: [byte; 32],
         reference_only: known && lifecycle == 3
     };
 }
+
+// A compiler declaration view is independently reusable only for the exact
+// source and input closure observed by its consumer. Zero denotes unknown.
+record Observation {
+    complete: bool,
+    changed: bool,
+    usable: bool,
+    shown: u64,
+    omitted: u64
+}
+
+fn observation(source: [byte;32], view: [byte;32], inputs: [byte;32],
+    prior_inputs: [byte;32], valid: bool, count: u64) -> (result: Observation) {
+    let none: [byte;32] = [0;32];
+    let complete: bool = source != none && view != none && inputs != none && prior_inputs != none;
+    let changed: bool = complete && (source != view || inputs != prior_inputs);
+    let usable: bool = complete && !changed && valid;
+    let shown: u64 = select(usable, select(count > 8, 8, count), 0);
+    return Observation { complete: complete, changed: changed, usable: usable,
+        shown: shown, omitted: count -% shown };
+}
