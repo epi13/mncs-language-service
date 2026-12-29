@@ -1,0 +1,17 @@
+[Unit]
+Description=Project compiler declarations and diagnostics for %f
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+UMask=0077
+StandardOutput=file:%t/mncs-declarations-%i.pending
+ExecStartPre=/usr/bin/rm -f -- %t/mncs-declarations-%i.current.json
+ExecStartPre=/usr/bin/truncate -s 0 %t/mncs-declarations-%i.pending
+ExecStart=%h/.local/bin/mncs-gen10 declaration-inventory %f
+SuccessExitStatus=1
+ExecStartPost=/usr/bin/test -s %t/mncs-declarations-%i.pending
+ExecStartPost=/usr/bin/mv -fT %t/mncs-declarations-%i.pending %t/mncs-declarations-%i.current.json
+TimeoutStartSec=15
+LimitFSIZE=4194304
+NoNewPrivileges=true

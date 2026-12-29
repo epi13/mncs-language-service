@@ -65,3 +65,7 @@ with the same VM image.
 ## License
 
 Apache-2.0.
+
+## Selected module observation
+
+See [shared source declarations](docs/declaration-watch.md) for the optional Fedora user units and their limits.

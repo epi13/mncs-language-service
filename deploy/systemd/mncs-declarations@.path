@@ -1,0 +1,9 @@
+[Unit]
+Wants=mncs-declarations@%i.service
+Description=Watch the selected MNCS module %f for saves and replacement
+
+[Path]
+PathChanged=%f
+
+[Install]
+WantedBy=default.target
